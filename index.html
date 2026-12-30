@@ -963,7 +963,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 36;
+const APP_VERSION = 37;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1023,6 +1023,9 @@ const I18N = {
     adminExpiry: "သက်တမ်းကုန်",
     adminTrialGrant: "Trial ပေးရန်", adminTrialRemove: "Trial ဖြုတ်ရန်",
     adminTrialLeft: "Trial ကျန် {days} ရက်", adminTrialExpired: "Trial ကုန်ပြီ",
+    adminDeleteUser: "အကောင့်ဖျက်ရန်", adminDeleteTitle: "အကောင့်ဖျက်မှာလား?",
+    adminDeleteMsg: "{email} အကောင့်ကို server list ထဲက အပြီးဖျက်ပါမယ်။ ပြန်ယူလို့မရပါ။",
+    adminDeleted: "{email} ကို ဖျက်ပြီးပြီ။", adminDeleteFailed: "ဖျက်လို့ မရဘူး။",
     trialWelcome: "၇ ရက်တာ အခမဲ့အသုံးပြုခွင့်ရရှိပါသည်။",
     upgradeTitle: "Premium သို့အဆင့်မြှင့်တင်ရန်လိုအပ်ပါသည်",
     upgradeBody: "Free Plan ဖြင့် အသေးစိတ်အချက်အလက်များကြည့်ရှု၍မရနိုင်ပါ။",
@@ -1274,6 +1277,9 @@ const I18N = {
     adminExpiry: "Expires",
     adminTrialGrant: "Grant Trial", adminTrialRemove: "Remove Trial",
     adminTrialLeft: "Trial: {days} days left", adminTrialExpired: "Trial expired",
+    adminDeleteUser: "Delete account", adminDeleteTitle: "Delete this account?",
+    adminDeleteMsg: "This permanently deletes {email} from the server list. This cannot be undone.",
+    adminDeleted: "Deleted {email}.", adminDeleteFailed: "Could not delete.",
     trialWelcome: "You have received 7 days of free access.",
     upgradeTitle: "Premium upgrade required",
     upgradeBody: "Details cannot be viewed on the Free Plan.",
@@ -1525,6 +1531,9 @@ const I18N = {
     adminExpiry: "有効期限",
     adminTrialGrant: "Trial付与", adminTrialRemove: "Trial解除",
     adminTrialLeft: "Trial残り{days}日", adminTrialExpired: "Trial終了",
+    adminDeleteUser: "アカウント削除", adminDeleteTitle: "このアカウントを削除しますか？",
+    adminDeleteMsg: "{email} をサーバーリストから完全に削除します。元に戻せません。",
+    adminDeleted: "{email} を削除しました。", adminDeleteFailed: "削除できませんでした。",
     trialWelcome: "7日間の無料利用が付与されました。",
     upgradeTitle: "Premium へのアップグレードが必要です",
     upgradeBody: "Free Plan では詳細情報を表示できません。",
@@ -2989,11 +2998,14 @@ function renderAdminUsers() {
         <button class="btn btn-danger" type="button" data-admin-plan="Free" data-uid="${esc(u.uid)}">Free</button>
         <button class="btn" type="button" data-admin-plan="TrialGrant" data-uid="${esc(u.uid)}">${esc(t("adminTrialGrant"))}</button>
         <button class="btn btn-danger" type="button" data-admin-plan="TrialRemove" data-uid="${esc(u.uid)}">${esc(t("adminTrialRemove"))}</button>
+        ${u.email === ADMIN_EMAIL ? "" : `<button class="btn btn-danger" type="button" data-admin-delete="${esc(u.uid)}">${esc(t("adminDeleteUser"))}</button>`}
       </div>
     </div>`;
   }).join("");
   box.querySelectorAll("[data-admin-plan]").forEach((b) =>
     b.addEventListener("click", () => setAdminUserPlan(b.dataset.uid, b.dataset.adminPlan)));
+  box.querySelectorAll("[data-admin-delete]").forEach((b) =>
+    b.addEventListener("click", () => deleteAdminUser(b.dataset.adminDelete)));
 }
 const ADMIN_PLAN_DAYS = { Silver: 30, Gold: 90, Diamond: 365 };
 async function setAdminUserPlan(uid, planName) {
@@ -3024,6 +3036,23 @@ async function setAdminUserPlan(uid, planName) {
     toast("adminPlanSet", { email: (u && u.email) || uid, plan: planName === "TrialGrant" ? t("adminTrialGrant") : planName === "TrialRemove" ? t("adminTrialRemove") : planName });
     renderAdminUsers();
   } catch (e) { console.warn(e); toast("adminPlanFailed"); }
+}
+async function deleteAdminUser(uid) {
+  if (!isAdmin()) return;
+  const u = (adminUsers || []).find((x) => x.uid === uid);
+  if (!u || u.email === ADMIN_EMAIL) return;
+  const email = u.email || uid;
+  if (!(await prettyConfirm(t("adminDeleteTitle"), t("adminDeleteMsg", { email }), t("adminDeleteUser")))) return;
+  try {
+    try {
+      const saved = await getDocs(collection(db, "users", uid, "saved"));
+      for (const d of saved.docs) await deleteDoc(d.ref);
+    } catch (e) { console.warn("saved cleanup failed", e); }
+    await deleteDoc(doc(db, "users", uid));
+    adminUsers = (adminUsers || []).filter((x) => x.uid !== uid);
+    toast("adminDeleted", { email });
+    renderAdminUsers();
+  } catch (e) { console.warn(e); toast("adminDeleteFailed"); }
 }
 $("adminUserSearch").addEventListener("input", renderAdminUsers);
 $("adminUsersRefresh").addEventListener("click", () => loadAdminUsers(true));
