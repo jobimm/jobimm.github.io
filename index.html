@@ -364,6 +364,12 @@ button.fb-btn{border:0;width:100%;cursor:pointer;font:inherit}
 .admin-user-main{display:flex;flex-direction:column;gap:2px;min-width:200px}
 .admin-user-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 
+/* Admin account: no listings at all — Admin panel only (+ header/settings/logout) */
+body.admin-mode .profile-strip, body.admin-mode .hero, body.admin-mode .filters,
+body.admin-mode #resultInfo, body.admin-mode #list, body.admin-mode #emptyMsg,
+body.admin-mode .ticker { display: none !important; }
+body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top)); }
+
 </style>
 </head>
 <body>
@@ -822,7 +828,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 23;
+const APP_VERSION = 24;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -2418,6 +2424,7 @@ $("profileForm").addEventListener("submit", async (e) => {
 });
 
 function enterApp(welcome = false) {
+  document.body.classList.toggle("admin-mode", isAdmin());
   closeProfileForm();
   renderProfileHeader();
   showScreen("app");
@@ -2462,6 +2469,7 @@ onAuthStateChanged(auth, async (u) => {
 
 /* ---------- admin ---------- */
 function updateAdmin() {
+  document.body.classList.toggle("admin-mode", isAdmin());
   $("adminPanel").classList.toggle("hidden", !isAdmin());
   if (!isAdmin()) return;
   loadAdminUsers();
