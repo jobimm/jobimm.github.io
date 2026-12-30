@@ -350,6 +350,14 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
 .plan-name { font-size: 1.05rem; font-weight: 700; margin: 2px 0; }
 .sheet-upgrade .fb-btn { display: block; text-align: center; margin: 14px 0 10px; }
 
+.premium-banner{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:14px 16px;margin:0 0 14px;background:linear-gradient(135deg,#f6d365,#d4a017 55%,#b8860b);color:#3a2a00;font-weight:900;font-size:1rem;text-align:left;cursor:pointer;box-shadow:0 4px 14px rgba(212,160,23,.45)}
+.premium-plans{display:grid;gap:10px;margin:14px 0}
+.premium-card{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;padding:16px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:inherit;font-size:1rem;cursor:pointer;text-align:left}
+.premium-card.selected{border-color:#d4a017;background:linear-gradient(135deg,rgba(246,211,101,.35),rgba(212,160,23,.18));box-shadow:0 0 0 2px rgba(212,160,23,.35)}
+.premium-price{font-weight:900;color:#b8860b;white-space:nowrap}
+.sheet-premium .premium-contact{display:block;text-align:center}
+button.fb-btn{border:0;width:100%;cursor:pointer;font:inherit}
+
 </style>
 </head>
 <body>
@@ -545,6 +553,7 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
     </div>
 
     <div id="settingsPlan" class="settings-group hidden">
+      <button id="premiumBanner" class="premium-banner" type="button"><span data-i18n="premiumBanner">5000 ကျပ်တည်းဖြင့် Premium မြှင့်တင်လိုက်ပါ</span><span aria-hidden="true">›</span></button>
       <h3 data-i18n="plan">Plan</h3>
       <p class="plan-name" id="settingsPlanName"></p>
       <p class="muted" id="settingsPlanNote"></p>
@@ -621,8 +630,23 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
     <button id="upgradeClose" class="close" type="button" data-i18n-aria-label="close" aria-label="ပိတ်ရန်">✕</button>
     <h2 data-i18n="upgradeTitle">Premium လိုအပ်တယ်</h2>
     <p class="muted" data-i18n="upgradeBody">Free Plan နဲ့ အလုပ်ခေါ်စာ အသေးစိတ် ဖွင့်ကြည့်လို့ မရဘူး။ Premium ဝယ်မှ အသေးစိတ်နဲ့ Premium Features အကုန် သုံးလို့ရမယ်။ ဝယ်ဖို့ Telegram ကနေ ဆက်သွယ်ပါ။</p>
-    <a class="fb-btn" href="https://t.me/honesira" target="_blank" rel="noopener" data-i18n="upgradeContact">Telegram @honesira ကို ဆက်သွယ်ရန်</a>
+    <button id="upgradeOpenPremium" class="fb-btn" type="button" data-i18n="premiumTitle">Premium Plan ရွေးချယ်ရန်</button>
     <button id="upgradeLater" class="btn btn-block" type="button" data-i18n="later">Later</button>
+  </div>
+</div>
+
+<!-- Premium plan selection -->
+<div id="premiumOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+  <div class="sheet sheet-premium">
+    <button id="premiumClose" class="close" type="button" data-i18n-aria-label="close" aria-label="ပိတ်ရန်">✕</button>
+    <h2 data-i18n="premiumTitle">Premium Plan ရွေးချယ်ရန်</h2>
+    <p class="muted" data-i18n="premiumSub">ကြိုက်တဲ့ Plan ကို ရွေးပြီး ဆက်သွယ်လိုက်ပါ။</p>
+    <div class="premium-plans" role="radiogroup">
+      <button class="premium-card selected" type="button" data-premium-plan="silver" role="radio" aria-checked="true"><strong data-i18n="silverPlan">Silver Plan</strong><span data-i18n="silverDur">ရက် ၃၀</span><span class="premium-price" data-i18n="silverPrice">၅၀၀၀ ကျပ်</span></button>
+      <button class="premium-card" type="button" data-premium-plan="gold" role="radio" aria-checked="false"><strong data-i18n="goldPlan">Gold Plan</strong><span data-i18n="goldDur">၃ လ</span><span class="premium-price" data-i18n="goldPrice">၁၃၀၀၀ ကျပ်</span></button>
+      <button class="premium-card" type="button" data-premium-plan="diamond" role="radio" aria-checked="false"><strong data-i18n="diamondPlan">Diamond Plan</strong><span data-i18n="diamondDur">၁ နှစ်</span><span class="premium-price" data-i18n="diamondPrice">၅၀၀၀၀ ကျပ်</span></button>
+    </div>
+    <a class="fb-btn premium-contact" href="https://t.me/honesira" target="_blank" rel="noopener" data-i18n="premiumContact">Premium မြှင့်တင်ရန် ဆက်သွယ်ရန်</a>
   </div>
 </div>
 
@@ -786,7 +810,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 18;
+const APP_VERSION = 19;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -837,6 +861,13 @@ const I18N = {
     upgradeTitle: "Premium လိုအပ်တယ်",
     upgradeBody: "Free Plan နဲ့ အလုပ်ခေါ်စာ အသေးစိတ် ဖွင့်ကြည့်လို့ မရဘူး။ Premium ဝယ်မှ အသေးစိတ်နဲ့ Premium Features အကုန် သုံးလို့ရမယ်။ ဝယ်ဖို့ Telegram ကနေ ဆက်သွယ်ပါ။",
     upgradeContact: "Telegram @honesira ကို ဆက်သွယ်ရန်",
+    premiumBanner: "5000 ကျပ်တည်းဖြင့် Premium မြှင့်တင်လိုက်ပါ",
+    premiumTitle: "Premium Plan ရွေးချယ်ရန်",
+    premiumSub: "ကြိုက်တဲ့ Plan ကို ရွေးပြီး ဆက်သွယ်လိုက်ပါ။",
+    silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
+    silverDur: "ရက် ၃၀", goldDur: "၃ လ", diamondDur: "၁ နှစ်",
+    silverPrice: "၅၀၀၀ ကျပ်", goldPrice: "၁၃၀၀၀ ကျပ်", diamondPrice: "၅၀၀၀၀ ကျပ်",
+    premiumContact: "Premium မြှင့်တင်ရန် ဆက်သွယ်ရန်",
     profile: "Profile",
     viewProfile: "Profile ကြည့်ရန်",
     avatarAlt: "ကိုယ်ပိုင် avatar",
@@ -1038,6 +1069,13 @@ const I18N = {
     upgradeTitle: "Premium needed",
     upgradeBody: "The Free Plan can't open job details. Buy Premium to view details and use all Premium features. Contact us on Telegram to buy.",
     upgradeContact: "Contact Telegram @honesira",
+    premiumBanner: "Upgrade to Premium for only 5,000 Ks",
+    premiumTitle: "Choose a Premium Plan",
+    premiumSub: "Pick a plan and contact us to upgrade.",
+    silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
+    silverDur: "30 days", goldDur: "3 months", diamondDur: "1 year",
+    silverPrice: "5,000 Ks", goldPrice: "13,000 Ks", diamondPrice: "50,000 Ks",
+    premiumContact: "Contact to upgrade to Premium",
     profile: "Profile",
     viewProfile: "View profile",
     avatarAlt: "Your avatar",
@@ -1239,6 +1277,13 @@ const I18N = {
     upgradeTitle: "Premium が必要です",
     upgradeBody: "Free Plan では求人の詳細を開けません。Premium を購入すると詳細と Premium 機能をすべて使えます。購入は Telegram でご連絡ください。",
     upgradeContact: "Telegram @honesira に連絡",
+    premiumBanner: "たった5,000チャットで Premium にアップグレード",
+    premiumTitle: "Premium プランを選ぶ",
+    premiumSub: "プランを選んでお問い合わせください。",
+    silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
+    silverDur: "30日間", goldDur: "3か月", diamondDur: "1年間",
+    silverPrice: "5,000チャット", goldPrice: "13,000チャット", diamondPrice: "50,000チャット",
+    premiumContact: "Premium アップグレードの連絡",
     profile: "プロフィール",
     viewProfile: "プロフィールを見る",
     avatarAlt: "あなたのアバター",
@@ -1752,6 +1797,14 @@ function openDetail(n) {
   }
 }
 $("detailClose").addEventListener("click", () => $("detailOverlay").classList.add("hidden"));
+function openPremium() { $("upgradeOverlay").classList.add("hidden"); $("premiumOverlay").classList.remove("hidden"); }
+$("premiumBanner").addEventListener("click", openPremium);
+$("upgradeOpenPremium").addEventListener("click", openPremium);
+$("premiumClose").addEventListener("click", () => $("premiumOverlay").classList.add("hidden"));
+$("premiumOverlay").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add("hidden"); });
+document.querySelectorAll("[data-premium-plan]").forEach((card) => card.addEventListener("click", () => {
+  document.querySelectorAll("[data-premium-plan]").forEach((c) => { c.classList.toggle("selected", c === card); c.setAttribute("aria-checked", c === card ? "true" : "false"); });
+}));
 $("upgradeClose").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
 $("upgradeLater").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
 $("upgradeOverlay").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add("hidden"); });
