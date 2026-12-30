@@ -972,7 +972,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 41;
+const APP_VERSION = 42;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -2357,8 +2357,11 @@ $("feedbackSend").addEventListener("click", async () => {
   const message = ta.value.trim().slice(0, 2000);
   if (!message) { toast("feedbackEmpty"); return; }
   const btn = $("feedbackSend");
-  btn.disabled = true;
-  btn.textContent = t("feedbackSending");
+  // Optimistic: clear + confirm immediately, send in background.
+  ta.value = "";
+  btn.disabled = false;
+  btn.textContent = t("feedbackSend");
+  toast("feedbackSent");
   try {
     await addDoc(collection(db, "feedback"), {
       uid: user.uid,
@@ -2368,14 +2371,10 @@ $("feedbackSend").addEventListener("click", async () => {
       status: "new",
       createdAt: serverTimestamp(),
     });
-    ta.value = "";
-    toast("feedbackSent");
   } catch (e) {
     console.warn("feedback failed", e);
+    if (!ta.value.trim()) ta.value = message;
     toast("feedbackFailed");
-  } finally {
-    btn.disabled = false;
-    btn.textContent = t("feedbackSend");
   }
 });
 function requireLogin() {
