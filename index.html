@@ -140,7 +140,10 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
 .detail-num{color:var(--accent);font-weight:800}
 .detail-rows{margin:14px 0;border-top:1px solid var(--line)}
 .detail-rows div{display:flex;justify-content:space-between;gap:16px;padding:9px 2px;border-bottom:1px solid var(--line)}
-.detail-rows dt{color:var(--muted);flex:none}
+.detail-rows dt{color:#FF9800;flex:none;font-weight:700}
+.agency-warning{color:#FF5252;font-weight:700;margin:14px 2px 0;line-height:1.5}
+.feedback-textarea{width:100%;padding:11px;border:1.5px solid var(--line);border-radius:12px;background:var(--input-bg);resize:vertical}
+.feedback-send{margin-top:9px}
 .detail-rows dd{margin:0;text-align:right;font-weight:600;overflow-wrap:anywhere}
 .my-box{background:var(--bg);border-radius:var(--radius);padding:13px;margin:14px 0}
 .my-row{display:flex;gap:9px;flex-wrap:wrap}
@@ -674,6 +677,12 @@ body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top));
       </a>
     </div>
 
+    <div class="settings-group">
+      <h3 data-i18n="feedbackTitle">အကြံပြုချက်များပေးပို့ရန်</h3>
+      <textarea id="feedbackText" class="feedback-textarea" rows="3" maxlength="2000" data-i18n-placeholder="feedbackPlaceholder" placeholder="အကြံပြုချက် ရေးရန်..."></textarea>
+      <button id="feedbackSend" class="btn btn-block feedback-send" type="button" data-i18n="feedbackSend">ပေးပို့ရန်</button>
+    </div>
+
     <p class="muted settings-version">Jobi MM · <span data-i18n="version">Version</span> <span id="settingsVersionLabel"></span></p>
   </div>
 </div>
@@ -963,7 +972,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 39;
+const APP_VERSION = 40;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1027,6 +1036,14 @@ const I18N = {
     adminDeleteMsg: "{email} အကောင့်ကို server list ထဲက အပြီးဖျက်ပါမယ်။ ပြန်ယူလို့မရပါ။",
     adminDeleted: "{email} ကို ဖျက်ပြီးပြီ။", adminDeleteFailed: "ဖျက်လို့ မရဘူး။",
     trialWelcome: "၇ ရက်တာ အခမဲ့အသုံးပြုခွင့်ရရှိပါသည်။",
+    feedbackTitle: "အကြံပြုချက်များပေးပို့ရန်",
+    feedbackPlaceholder: "အကြံပြုချက် ရေးရန်...",
+    feedbackSend: "ပေးပို့ရန်",
+    feedbackSending: "ပို့နေသည်...",
+    feedbackSent: "အကြံပြုချက် ပို့ပြီးပါပြီ။ ကျေးဇူးတင်ပါတယ်။",
+    feedbackEmpty: "အကြံပြုချက် ရေးပေးပါ။",
+    feedbackFailed: "ပို့လို့ မရပါ။ ထပ်ကြိုးစားပါ။",
+    agencyWarning: "⚠️ အလုပ်လျှောက်တဲ့အခါ အလုပ်ခေါ်စာတင်ထားသော Agency သည် အစစ်အမှန်ဖြစ်ကြောင်း သေချာစွာအတည်ပြုပါ။",
     upgradeTitle: "Premium သို့အဆင့်မြှင့်တင်ရန်လိုအပ်ပါသည်",
     upgradeBody: "Free Plan ဖြင့် အသေးစိတ်အချက်အလက်များကြည့်ရှု၍မရနိုင်ပါ။",
     upgradeContact: "Telegram @honesira ကို ဆက်သွယ်ရန်",
@@ -1281,6 +1298,14 @@ const I18N = {
     adminDeleteMsg: "This permanently deletes {email} from the server list. This cannot be undone.",
     adminDeleted: "Deleted {email}.", adminDeleteFailed: "Could not delete.",
     trialWelcome: "You have received 7 days of free access.",
+    feedbackTitle: "Send feedback",
+    feedbackPlaceholder: "Write your feedback...",
+    feedbackSend: "Send",
+    feedbackSending: "Sending...",
+    feedbackSent: "Feedback sent. Thank you.",
+    feedbackEmpty: "Please write your feedback.",
+    feedbackFailed: "Could not send. Please try again.",
+    agencyWarning: "⚠️ When applying, please carefully verify that the agency posting this job is genuine.",
     upgradeTitle: "Premium upgrade required",
     upgradeBody: "Details cannot be viewed on the Free Plan.",
     upgradeContact: "Contact Telegram @honesira",
@@ -1535,6 +1560,14 @@ const I18N = {
     adminDeleteMsg: "{email} をサーバーリストから完全に削除します。元に戻せません。",
     adminDeleted: "{email} を削除しました。", adminDeleteFailed: "削除できませんでした。",
     trialWelcome: "7日間の無料利用が付与されました。",
+    feedbackTitle: "フィードバックを送る",
+    feedbackPlaceholder: "フィードバックを入力...",
+    feedbackSend: "送信",
+    feedbackSending: "送信中...",
+    feedbackSent: "フィードバックを送信しました。ありがとうございます。",
+    feedbackEmpty: "フィードバックを入力してください。",
+    feedbackFailed: "送信できませんでした。もう一度お試しください。",
+    agencyWarning: "⚠️ 応募の際は、求人を掲載しているエージェンシーが本物かどうか十分に確認してください。",
     upgradeTitle: "Premium へのアップグレードが必要です",
     upgradeBody: "Free Plan では詳細情報を表示できません。",
     upgradeContact: "Telegram @honesira に連絡",
@@ -2158,6 +2191,7 @@ function openDetail(n) {
       <button id="dEdit" class="btn" type="button">✏️ ${esc(t("edit"))}</button>
       <button id="dDelete" class="btn btn-danger" type="button">🗑 ${esc(t("delete"))}</button>
     </div>` : ""}
+    <p class="agency-warning">${esc(t("agencyWarning"))}</p>
     <a class="fb-btn" href="${esc(l.link || "#")}" target="_blank" rel="noopener">${esc(t("fbApply"))}</a>`;
   $("detailOverlay").classList.remove("hidden");
   $("dSave").addEventListener("click", () => toggleMine(n, "saved"));
@@ -2317,6 +2351,33 @@ $("upgradeOverlay").addEventListener("click", (e) => { if (e.target === e.curren
 $("detailOverlay").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add("hidden"); });
 
 /* ---------- per-user saved data ---------- */
+$("feedbackSend").addEventListener("click", async () => {
+  if (!requireLogin()) return;
+  const ta = $("feedbackText");
+  const message = ta.value.trim().slice(0, 2000);
+  if (!message) { toast("feedbackEmpty"); return; }
+  const btn = $("feedbackSend");
+  btn.disabled = true;
+  btn.textContent = t("feedbackSending");
+  try {
+    await addDoc(collection(db, "feedback"), {
+      uid: user.uid,
+      email: user.email || (profile && profile.email) || "",
+      accountName: (profile && profile.name) || "",
+      message,
+      status: "new",
+      createdAt: serverTimestamp(),
+    });
+    ta.value = "";
+    toast("feedbackSent");
+  } catch (e) {
+    console.warn("feedback failed", e);
+    toast("feedbackFailed");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("feedbackSend");
+  }
+});
 function requireLogin() {
   if (user && isProfileComplete(profile)) return true;
   if (!user) { showScreen("auth"); toast("loginFirstToast"); }
