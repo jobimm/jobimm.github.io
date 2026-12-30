@@ -358,6 +358,12 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
 .sheet-premium .premium-contact{display:block;text-align:center}
 button.fb-btn{border:0;width:100%;cursor:pointer;font:inherit}
 
+.admin h3{margin:18px 0 4px;font-size:1rem}
+#adminUserSearch{flex:1;min-width:180px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.admin-user{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.admin-user-main{display:flex;flex-direction:column;gap:2px;min-width:200px}
+.admin-user-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+
 </style>
 </head>
 <body>
@@ -523,6 +529,12 @@ button.fb-btn{border:0;width:100%;cursor:pointer;font:inherit}
       <button id="addBtn" class="btn" type="button" data-i18n="addJob">+ အလုပ်အသစ် ထည့်ရန်</button>
       <button id="publishUpdateBtn" class="btn" type="button" data-i18n="publishUpdate">Update ထုတ်ရန်</button>
     </div>
+    <h3 data-i18n="adminPremiumTitle">Premium စီမံရန်</h3>
+    <div class="admin-row">
+      <input id="adminUserSearch" type="search" data-i18n-placeholder="adminUserSearch" placeholder="Email / နာမည် ရှာရန်">
+      <button id="adminUsersRefresh" class="btn" type="button">↻</button>
+    </div>
+    <div id="adminUsers"></div>
   </section>
 
   <footer>
@@ -776,7 +788,7 @@ import {
   fetchSignInMethodsForEmail,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, serverTimestamp,
+  getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, writeBatch, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // Jobi MM seed listings (23) — fallback when Firestore is empty/unreachable,
 // and the source for the admin "seed/migrate" button.
@@ -810,7 +822,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 22;
+const APP_VERSION = 23;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -858,6 +870,15 @@ const I18N = {
     trialNote: "Trial ကာလအတွင်း Premium Features အကုန် သုံးလို့ရတယ်။",
     premiumNote: "Premium Features အကုန် သုံးလို့ရတယ်။",
     freeNote: "အသေးစိတ် ကြည့်ဖို့ Premium လိုတယ်။",
+    planExpiry: "သက်တမ်းကုန်မည့်ရက်: {date}",
+    adminPremiumTitle: "Premium စီမံရန်",
+    adminUserSearch: "Email / နာမည် ရှာရန်",
+    adminUsersLoading: "User များ ဖတ်နေသည်…",
+    adminUsersEmpty: "User မတွေ့ပါ။",
+    adminPlanSet: "{email} ကို {plan} သတ်မှတ်ပြီးပြီ။",
+    adminPlanFailed: "Plan သတ်မှတ်လို့ မရဘူး။",
+    adminCreated: "အကောင့်ဖွင့်ရက်",
+    adminExpiry: "သက်တမ်းကုန်",
     upgradeTitle: "Premium လိုအပ်တယ်",
     upgradeBody: "Free Plan နဲ့ အလုပ်ခေါ်စာ အသေးစိတ် ဖွင့်ကြည့်လို့ မရဘူး။ Premium ဝယ်မှ အသေးစိတ်နဲ့ Premium Features အကုန် သုံးလို့ရမယ်။ ဝယ်ဖို့ Telegram ကနေ ဆက်သွယ်ပါ။",
     upgradeContact: "Telegram @honesira ကို ဆက်သွယ်ရန်",
@@ -1067,6 +1088,15 @@ const I18N = {
     trialNote: "All Premium features are unlocked during your trial.",
     premiumNote: "All Premium features are unlocked.",
     freeNote: "Premium is needed to view job details.",
+    planExpiry: "Expires: {date}",
+    adminPremiumTitle: "Manage Premium",
+    adminUserSearch: "Search email / name",
+    adminUsersLoading: "Loading users…",
+    adminUsersEmpty: "No users found.",
+    adminPlanSet: "Set {email} to {plan}.",
+    adminPlanFailed: "Could not set the plan.",
+    adminCreated: "Joined",
+    adminExpiry: "Expires",
     upgradeTitle: "Premium needed",
     upgradeBody: "The Free Plan can't open job details. Buy Premium to view details and use all Premium features. Contact us on Telegram to buy.",
     upgradeContact: "Contact Telegram @honesira",
@@ -1276,6 +1306,15 @@ const I18N = {
     trialNote: "トライアル期間中は Premium 機能をすべて使えます。",
     premiumNote: "Premium 機能をすべて使えます。",
     freeNote: "詳細を見るには Premium が必要です。",
+    planExpiry: "有効期限: {date}",
+    adminPremiumTitle: "Premium 管理",
+    adminUserSearch: "メール / 名前で検索",
+    adminUsersLoading: "ユーザーを読み込み中…",
+    adminUsersEmpty: "ユーザーが見つかりません。",
+    adminPlanSet: "{email} を {plan} に設定しました。",
+    adminPlanFailed: "プランを設定できませんでした。",
+    adminCreated: "登録日",
+    adminExpiry: "有効期限",
     upgradeTitle: "Premium が必要です",
     upgradeBody: "Free Plan では求人の詳細を開けません。Premium を購入すると詳細と Premium 機能をすべて使えます。購入は Telegram でご連絡ください。",
     upgradeContact: "Telegram @honesira に連絡",
@@ -1724,8 +1763,19 @@ function planStartDate() {
   const d = new Date(ts);
   return isNaN(d) ? null : d;
 }
+function tsDate(ts) {
+  if (!ts) return null;
+  if (typeof ts.toDate === "function") return ts.toDate();
+  const d = new Date(ts);
+  return isNaN(d) ? null : d;
+}
+function isPremiumProfile(p) {
+  if (!p || p.plan !== "premium") return false;
+  const exp = tsDate(p.planExpiry);
+  return !exp || exp.getTime() > Date.now();
+}
 function planInfo() {
-  if (isAdmin() || (profile && profile.plan === "premium"))
+  if (isAdmin() || isPremiumProfile(profile))
     return { premium: true, trial: false, daysLeft: 0, fullAccess: true };
   const start = planStartDate();
   if (!start) return { premium: false, trial: true, daysLeft: 7, fullAccess: true };
@@ -1736,7 +1786,7 @@ function planInfo() {
 let trialStartWriteTried = false;
 async function ensureTrialStart() {
   if (!user || !profile || trialStartWriteTried) return;
-  if (profile.plan === "premium" || profile.createdAt || profile.trialStartAt) return;
+  if (isPremiumProfile(profile) || profile.createdAt || profile.trialStartAt) return;
   trialStartWriteTried = true;
   try {
     await setDoc(doc(db, "users", user.uid), { trialStartAt: serverTimestamp() }, { merge: true });
@@ -1746,7 +1796,11 @@ async function ensureTrialStart() {
 }
 function planLabel() {
   const info = planInfo();
-  if (info.premium) return t("premiumPlan");
+  if (info.premium) {
+    const name = profile && profile.planName ? ` (${profile.planName})` : "";
+    const exp = profile && tsDate(profile.planExpiry);
+    return t("premiumPlan") + name + (exp ? " · " + t("planExpiry", { date: exp.toLocaleDateString() }) : "");
+  }
   if (info.trial) return `${t("freePlan")} ${t("trialDaysLeft", { days: info.daysLeft })}`;
   return t("freePlan");
 }
@@ -2410,6 +2464,7 @@ onAuthStateChanged(auth, async (u) => {
 function updateAdmin() {
   $("adminPanel").classList.toggle("hidden", !isAdmin());
   if (!isAdmin()) return;
+  loadAdminUsers();
   if (firestoreEmpty) setKeyedText($("adminInfo"), "adminEmpty");
   else setKeyedText($("adminInfo"), "adminCount", { count: listings.length });
   $("seedBtn").disabled = !firestoreEmpty;
@@ -2425,6 +2480,80 @@ $("seedBtn").addEventListener("click", async () => {
     await loadListings();
   } catch (e) { console.warn(e); toast("seedFailed"); }
 });
+/* ---------- admin: Premium management ---------- */
+let adminUsers = null; // null = not loaded yet
+let adminUsersLoading = false;
+async function loadAdminUsers(force = false) {
+  if (!isAdmin() || adminUsersLoading || (adminUsers && !force)) { renderAdminUsers(); return; }
+  adminUsersLoading = true; renderAdminUsers();
+  try {
+    const snap = await getDocs(collection(db, "users"));
+    adminUsers = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+  } catch (e) { console.warn("admin users load failed", e); adminUsers = []; }
+  adminUsersLoading = false; renderAdminUsers();
+}
+function adminUserPlanText(u) {
+  if (isPremiumProfile(u)) {
+    const exp = tsDate(u.planExpiry);
+    return "Premium" + (u.planName ? ` (${u.planName})` : "") + (exp ? ` · ${t("adminExpiry")}: ${exp.toLocaleDateString()}` : "");
+  }
+  return "Free";
+}
+function renderAdminUsers() {
+  const box = $("adminUsers");
+  if (!box) return;
+  if (adminUsersLoading || !adminUsers) { box.innerHTML = `<p class="muted">${esc(t("adminUsersLoading"))}</p>`; return; }
+  const q = ($("adminUserSearch").value || "").trim().toLowerCase();
+  const rows = adminUsers
+    .filter((u) => !q || String(u.email || "").toLowerCase().includes(q) || String(u.name || "").toLowerCase().includes(q))
+    .sort((a, b) => String(a.email || "").localeCompare(String(b.email || "")));
+  if (!rows.length) { box.innerHTML = `<p class="muted">${esc(t("adminUsersEmpty"))}</p>`; return; }
+  box.innerHTML = rows.map((u) => {
+    const created = tsDate(u.createdAt);
+    return `<div class="admin-user">
+      <div class="admin-user-main">
+        <strong>${esc(u.name || "-")}</strong>
+        <span class="muted">${esc(u.email || "-")}</span>
+        <span>${esc(adminUserPlanText(u))}${created ? ` · ${esc(t("adminCreated"))}: ${esc(created.toLocaleDateString())}` : ""}</span>
+      </div>
+      <div class="admin-user-btns">
+        <button class="btn" type="button" data-admin-plan="Silver" data-uid="${esc(u.uid)}">Silver</button>
+        <button class="btn" type="button" data-admin-plan="Gold" data-uid="${esc(u.uid)}">Gold</button>
+        <button class="btn" type="button" data-admin-plan="Diamond" data-uid="${esc(u.uid)}">Diamond</button>
+        <button class="btn btn-danger" type="button" data-admin-plan="Free" data-uid="${esc(u.uid)}">Free</button>
+      </div>
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-admin-plan]").forEach((b) =>
+    b.addEventListener("click", () => setAdminUserPlan(b.dataset.uid, b.dataset.adminPlan)));
+}
+const ADMIN_PLAN_DAYS = { Silver: 30, Gold: 90, Diamond: 365 };
+async function setAdminUserPlan(uid, planName) {
+  if (!isAdmin()) return;
+  const u = (adminUsers || []).find((x) => x.uid === uid);
+  try {
+    if (planName === "Free") {
+      await setDoc(doc(db, "users", uid),
+        { plan: "free", planName: deleteField(), planExpiry: deleteField(), updatedAt: serverTimestamp() },
+        { merge: true });
+      if (u) { u.plan = "free"; delete u.planName; delete u.planExpiry; }
+    } else {
+      const days = ADMIN_PLAN_DAYS[planName];
+      const cur = u && tsDate(u.planExpiry);
+      const base = cur && cur.getTime() > Date.now() ? cur.getTime() : Date.now();
+      const expiry = new Date(base + days * 86400000);
+      await setDoc(doc(db, "users", uid),
+        { plan: "premium", planName, planExpiry: expiry, updatedAt: serverTimestamp() },
+        { merge: true });
+      if (u) { u.plan = "premium"; u.planName = planName; u.planExpiry = expiry; }
+    }
+    toast("adminPlanSet", { email: (u && u.email) || uid, plan: planName });
+    renderAdminUsers();
+  } catch (e) { console.warn(e); toast("adminPlanFailed"); }
+}
+$("adminUserSearch").addEventListener("input", renderAdminUsers);
+$("adminUsersRefresh").addEventListener("click", () => loadAdminUsers(true));
+
 $("publishUpdateBtn").addEventListener("click", async () => {
   if (!isAdmin()) return;
   const notes = prompt(t("updateNotesPrompt"), t("defaultUpdateNotes"));
