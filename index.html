@@ -743,7 +743,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 10;
+const APP_VERSION = 11;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -907,7 +907,7 @@ const I18N = {
     location: "နေရာ",
     agency: "အေဂျင်စီ / ကျောင်း",
     salary: "လစာ",
-    requirement: "လိုအပ်ချက်",
+    requirement: "လိုအပ်ချက်", japaneseLevel: "ဂျပန်စာ Level",
     certificate: "အောင်လက်မှတ်",
     deadline: "Deadline / Intake",
     headcount: "ဦးရေ",
@@ -1096,7 +1096,7 @@ const I18N = {
     location: "Location",
     agency: "Agency / School",
     salary: "Salary",
-    requirement: "Requirement",
+    requirement: "Requirement", japaneseLevel: "Japanese level",
     certificate: "Certificate",
     deadline: "Deadline / Intake",
     headcount: "Openings",
@@ -1285,7 +1285,7 @@ const I18N = {
     location: "勤務地",
     agency: "エージェンシー／学校",
     salary: "給与",
-    requirement: "応募条件",
+    requirement: "応募条件", japaneseLevel: "日本語レベル",
     certificate: "資格・証明書",
     deadline: "締切／入社時期",
     headcount: "募集人数",
@@ -1530,6 +1530,7 @@ function render() {
       <h3>${esc(disp(l.title))}</h3>
       <p class="meta">📍 ${esc(disp(l.location))} · 🏢 ${esc(disp(l.agency))}</p>
       <p class="meta salary">💴 ${esc(disp(l.salary))}</p>
+      <p class="meta">🗣 ${esc(t("japaneseLevel"))}: ${esc(disp(l.requirement))}</p>
     </button>`;
   }).join("");
   document.querySelectorAll("[data-open]").forEach((el) =>
