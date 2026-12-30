@@ -629,6 +629,11 @@ body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top));
     </div>
 
     <div class="settings-group">
+      <h3 data-i18n="notifTitle">Notifications</h3>
+      <button id="notifBtn" class="btn btn-block" type="button">🔔 <span data-i18n="notifBtn">အလုပ်အသစ်တင်ရင် အကြောင်းကြားရန် ဖွင့်ရန်</span></button>
+    </div>
+
+    <div class="settings-group">
       <button class="btn btn-block btn-download" type="button" data-open-download>⬇️ <span data-i18n="downloadApp">App အား Download လုပ်ရန်</span></button>
     </div>
 
@@ -854,7 +859,7 @@ import {
   fetchSignInMethodsForEmail,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, writeBatch, serverTimestamp,
+  getFirestore, collection, doc, getDoc, getDocs, getCountFromServer, setDoc, deleteDoc, deleteField, writeBatch, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // Jobi MM seed listings (23) — fallback when Firestore is empty/unreachable,
 // and the source for the admin "seed/migrate" button.
@@ -888,7 +893,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 32;
+const APP_VERSION = 33;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -929,6 +934,7 @@ const I18N = {
     themeWhite: "အဖြူ (White)",
     language: "ဘာသာစကား",
     contact: "Contact",
+    notifTitle: "Notifications", notifBtn: "အလုပ်အသစ်တင်ရင် အကြောင်းကြားရန် ဖွင့်ရန်", notifOn: "Notifications ဖွင့်ထားပြီးပါပြီ ✓", notifOff: "Notifications ပိတ်ထားပါသည် — Browser Settings မှာ ဖွင့်ပါ", notifUnsupported: "ဒီ Browser မှာ Notifications မရပါ", newJobsNotif: "အလုပ်အသစ် {n} ခု တင်ထားပါသည်",
     plan: "Plan",
     freePlan: "Free Plan",
     premiumPlan: "Premium Plan",
@@ -1156,6 +1162,7 @@ const I18N = {
     themeWhite: "White",
     language: "Language",
     contact: "Contact",
+    notifTitle: "Notifications", notifBtn: "Notify me when new jobs are posted", notifOn: "Notifications are on ✓", notifOff: "Notifications are blocked — enable them in browser settings", notifUnsupported: "Notifications are not supported in this browser", newJobsNotif: "{n} new job(s) posted",
     plan: "Plan",
     freePlan: "Free Plan",
     premiumPlan: "Premium Plan",
@@ -1383,6 +1390,7 @@ const I18N = {
     themeWhite: "ホワイト",
     language: "言語",
     contact: "お問い合わせ",
+    notifTitle: "通知", notifBtn: "新しい求人が投稿されたら通知する", notifOn: "通知はオンです ✓", notifOff: "通知がブロックされています — ブラウザ設定で有効にしてください", notifUnsupported: "このブラウザは通知に対応していません", newJobsNotif: "新しい求人が{n}件投稿されました",
     plan: "プラン",
     freePlan: "Free Plan",
     premiumPlan: "Premium Plan",
@@ -1778,6 +1786,32 @@ async function loadListings() {
   buildFilterOptions();
   render();
   updateAdmin();
+  noteListingCount(listings.length);
+}
+
+/* ---------- new-listing notifications (web, best effort) ---------- */
+function noteListingCount(count) {
+  if (!count) return;
+  const last = Number(localStorage.getItem("lastKnownListingCount") || -1);
+  localStorage.setItem("lastKnownListingCount", String(count));
+  if (last >= 0 && count > last && "Notification" in window
+      && Notification.permission === "granted") {
+    try { new Notification("Jobi MM", { body: t("newJobsNotif", { n: count - last }) }); } catch {}
+  }
+}
+async function pollListingCount() {
+  try {
+    const snap = await getCountFromServer(collection(db, "listings"));
+    noteListingCount(snap.data().count);
+  } catch {}
+}
+setInterval(pollListingCount, 5 * 60 * 1000);
+function refreshNotifBtn() {
+  const btn = $("notifBtn"); if (!btn) return;
+  if (!("Notification" in window)) { btn.textContent = t("notifUnsupported"); btn.disabled = true; }
+  else if (Notification.permission === "granted") btn.textContent = t("notifOn");
+  else if (Notification.permission === "denied") btn.textContent = t("notifOff");
+  else btn.textContent = t("notifBtn");
 }
 
 function buildFilterOptions() {
@@ -2958,6 +2992,7 @@ function renderSettings() {
     `✏️ <span>${esc(t(isProfileComplete(profile) ? "editProfile" : "profileCompleteTitle"))}</span>`;
 }
 function openSettings() {
+  refreshNotifBtn();
   renderSettings();
   $("settingsOverlay").classList.remove("hidden");
 }
@@ -2965,6 +3000,12 @@ function closeSettings() { $("settingsOverlay").classList.add("hidden"); }
 document.querySelectorAll("[data-open-settings]").forEach((b) =>
   b.addEventListener("click", openSettings));
 $("settingsClose").addEventListener("click", closeSettings);
+$("notifBtn").addEventListener("click", async () => {
+  if ("Notification" in window && Notification.permission === "default") {
+    try { await Notification.requestPermission(); } catch {}
+  }
+  refreshNotifBtn();
+});
 $("settingsOverlay").addEventListener("click", (e) => {
   if (e.target === e.currentTarget) closeSettings();
 });
