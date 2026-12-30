@@ -810,7 +810,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 20;
+const APP_VERSION = 21;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1041,6 +1041,7 @@ const I18N = {
     later: "Later",
     updateNow: "Update",
     updateLaterToast: "နောက်မှ update လုပ်လို့ရတယ် — အပေါ်က Update ခလုတ် နှိပ်လိုက်",
+    updatingToast: "Update လုပ်နေသည်...",
     downloadApp: "App အား Download လုပ်ရန်",
     downloadAndroidSub: "နောက်ဆုံး APK",
     comingSoon: "မကြာမှီ",
@@ -1249,6 +1250,7 @@ const I18N = {
     later: "Later",
     updateNow: "Update",
     updateLaterToast: "You can update later — tap the Update button at the top",
+    updatingToast: "Updating...",
     downloadApp: "Download the app",
     downloadAndroidSub: "Latest APK",
     comingSoon: "Coming soon",
@@ -1457,6 +1459,7 @@ const I18N = {
     later: "後で",
     updateNow: "更新する",
     updateLaterToast: "後でアップデートできます — 上部のアップデートボタンをタップしてください",
+    updatingToast: "アップデート中...",
     downloadApp: "アプリをダウンロード",
     downloadAndroidSub: "最新のAPK",
     comingSoon: "近日公開",
@@ -2495,31 +2498,49 @@ for (const id of ["searchInput", "filterCategory", "filterField", "filterApplica
 
 /* ---------- in-app update (same permanent link) ---------- */
 let pendingUpdate = null; // {version, notes, apply: fn}
-function showUpdatePrompt() {
-  if (!pendingUpdate) return;
-  // Already updated to this version: never show the prompt again for it.
-  if (pendingUpdate.version <= APP_VERSION) { pendingUpdate = null; $("updateChip").classList.add("hidden"); return; }
+let autoUpdating = false;
+function isTypingNow() {
+  const ae = document.activeElement;
+  return !!ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || ae.isContentEditable);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Auto-refresh: when a newer version is published, reload onto it by
+// ourselves — no prompt, no manual Refresh. Once per target version only
+// (jobi_updated_to guard), so a stale cache can never loop the page.
+async function autoApplyUpdate(version, apply) {
+  if (autoUpdating || !(version > APP_VERSION)) return;
   const updatedTo = Number(localStorage.getItem("jobi_updated_to") || 0);
-  if (updatedTo >= pendingUpdate.version && updatedTo > APP_VERSION) {
-    // User already tapped Update for this version but a stale cache served
-    // old files; force one cache-busting reload instead of re-prompting.
-    if (!sessionStorage.getItem("jobi_force_reload")) {
-      sessionStorage.setItem("jobi_force_reload", "1");
+  if (updatedTo >= version) {
+    // Already auto-reloaded for this version but stale files were served:
+    // force exactly one more cache-busting reload this session, then stop.
+    if (sessionStorage.getItem("jobi_force_reload_for") !== String(version)) {
+      sessionStorage.setItem("jobi_force_reload_for", String(version));
       location.replace(location.pathname + "?u=" + Date.now());
     }
     return;
   }
-  const snoozeUntil = Number(localStorage.getItem("jobi_update_snooze") || 0);
-  $("updateChip").classList.remove("hidden");
-  if ($("appShell").classList.contains("hidden")) return; // never cover the login/profile gate
-  if (Date.now() < snoozeUntil) return;
-  if (pendingUpdate.notes) {
-    clearKeyedText($("updateNotes"));
-    $("updateNotes").textContent = pendingUpdate.notes; // admin-authored, as written
-  } else setKeyedText($("updateNotes"), "defaultUpdateNotes");
-  $("downloadBox").classList.add("hidden");
-  $("updateButtons").classList.remove("hidden");
-  $("updateOverlay").classList.remove("hidden");
+  autoUpdating = true;
+  // Don't yank the page mid-typing: wait for blur, 10s at most.
+  const started = Date.now();
+  while (isTypingNow() && Date.now() - started < 10000) await sleep(500);
+  toast("updatingToast");
+  try {
+    await Promise.allSettled(["/index.html", "/app.js", "/styles.css", "/data.js"]
+      .map((u) => fetch(u + "?u=" + Date.now(), { cache: "no-store" })));
+    if (apply) await apply();
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch {}
+  localStorage.removeItem("jobi_update_snooze");
+  localStorage.setItem("jobi_updated_to", String(version));
+  setTimeout(() => location.replace(location.pathname + "?u=" + Date.now()), 600);
+}
+function showUpdatePrompt() {
+  if (!pendingUpdate) return;
+  if (pendingUpdate.version <= APP_VERSION) { pendingUpdate = null; $("updateChip").classList.add("hidden"); return; }
+  autoApplyUpdate(pendingUpdate.version, pendingUpdate.apply);
 }
 $("updateChip").addEventListener("click", () => {
   localStorage.removeItem("jobi_update_snooze");
@@ -2562,10 +2583,16 @@ $("updateBtn").addEventListener("click", async () => {
 
 async function checkRemoteVersion() {
   try {
-    const snap = await getDoc(doc(db, "app_config", "web"));
-    const remote = Number(snap.data()?.version || 0);
+    // REST + no-store + cache-buster: bypasses the service worker and any
+    // SDK/HTTP cache, so a just-published version is seen immediately.
+    const res = await fetch(
+      "https://firestore.googleapis.com/v1/projects/japan-jobs-myanmar-82346/databases/(default)/documents/app_config/web?x=" + Date.now(),
+      { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json();
+    const remote = Number(data?.fields?.version?.integerValue || 0);
     if (remote > APP_VERSION) {
-      pendingUpdate = { version: remote, notes: snap.data()?.notes, apply: null };
+      pendingUpdate = { version: remote, notes: data?.fields?.notes?.stringValue || null, apply: null };
       showUpdatePrompt();
     }
   } catch {}
@@ -2574,7 +2601,7 @@ async function checkRemoteVersion() {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").then((reg) => {
     reg.update().catch(() => {});
-    setInterval(() => reg.update().catch(() => {}), 60 * 1000);
+    setInterval(() => reg.update().catch(() => {}), 20 * 1000);
     reg.addEventListener("updatefound", () => {
       const nw = reg.installing;
       if (!nw) return;
@@ -2591,8 +2618,9 @@ if ("serviceWorker" in navigator) {
     });
   }).catch((e) => console.warn("SW register failed", e));
   let refreshing = false;
+  const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (refreshing) return;
+    if (refreshing || !hadController) return;
     refreshing = true;
     location.reload();
   });
@@ -2826,9 +2854,9 @@ applyTheme();
 applyI18n(); // static + dynamic labels in the saved language
 handleActionLink();
 checkRemoteVersion();
-// Auto-update prompt without refresh: re-check every minute and whenever
-// the tab/app becomes visible or regains focus.
-setInterval(checkRemoteVersion, 60 * 1000);
+// Auto-refresh on update: re-check every 20s and whenever the tab/app
+// becomes visible or regains focus; a newer version reloads by itself.
+setInterval(checkRemoteVersion, 20 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkRemoteVersion(); });
 window.addEventListener("focus", checkRemoteVersion);
 
