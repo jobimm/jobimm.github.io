@@ -405,6 +405,31 @@ body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top));
 .update-buttons .btn-primary{background:linear-gradient(90deg,#F5B921,#FF8A3D);color:#17203A;border:0;font-weight:900}
 .sheet-confirm{max-width:420px}
 
+/* Premium payment steps (method choice, payer form, success) */
+.sheet-premium .premium-next,.sheet-premium .premium-submit{background:linear-gradient(90deg,#F5B921,#FF8A3D);color:#17203A;border:0;border-radius:14px;min-height:54px;width:100%;font:inherit;font-weight:900;cursor:pointer}
+.sheet-premium .premium-submit:disabled{opacity:.55;cursor:wait}
+.pay-summary{text-align:center;font-weight:800;color:#F5B921;margin:12px 0 4px}
+.pay-label{display:block;font-weight:700;margin:16px 0 8px;color:#fff;text-align:left}
+.pay-methods{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pay-method-card{background:#1E2A52;border:1.5px solid #2E3A6E;color:#fff;border-radius:14px;padding:13px 4px;font:inherit;font-weight:800;cursor:pointer}
+.pay-method-card.selected{background:#FFF3CD;border:2px solid #D4A017;color:#17203A;box-shadow:0 0 0 2px rgba(212,160,23,.35)}
+.sheet-premium .pay-input{width:100%;box-sizing:border-box;padding:13px 14px;border:1.5px solid #2E3A6E;border-radius:12px;background:#1E2A52;color:#fff;font:inherit}
+.sheet-premium .pay-input::placeholder{color:#8FA0C4}
+.sheet-premium .pay-input:focus{outline:2px solid #F5B921;border-color:#F5B921}
+.pay-account{margin-top:16px;background:#1E2A52;border:1.5px dashed #5A6A9A;border-radius:16px;padding:14px;text-align:center}
+.pay-account .pay-to{color:#C9D4F5;font-size:.9rem}
+.pay-account .pay-number{font-size:1.45rem;font-weight:900;letter-spacing:1px;margin:6px 0 2px}
+.pay-account .pay-name{color:#C9D4F5}
+.pay-copy{margin-top:10px;background:transparent;color:#F5B921;border:1.5px solid #F5B921;border-radius:10px;padding:8px 18px;font:inherit;font-weight:800;cursor:pointer}
+.pay-error{color:#FF9D9D;font-size:.88rem;margin:6px 0 0;text-align:left}
+.pay-actions{display:flex;gap:10px;margin-top:20px}
+.pay-back{flex:1;background:transparent;color:#fff;border:1.5px solid #5A6A9A;border-radius:14px;min-height:54px;font:inherit;font-weight:700;cursor:pointer}
+.pay-actions .premium-submit{flex:2}
+.pay-success{text-align:center;padding:10px 0 4px}
+.pay-success .pay-success-icon{font-size:2.6rem;line-height:1}
+.pay-success p{color:#fff;font-weight:700;line-height:1.7}
+.pay-success .premium-next{margin-top:16px}
+
 </style>
 </head>
 <body>
@@ -705,18 +730,63 @@ body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top));
   </div>
 </div>
 
-<!-- Premium plan selection -->
+<!-- Premium plan selection + payment -->
 <div id="premiumOverlay" class="overlay hidden" role="dialog" aria-modal="true">
   <div class="sheet sheet-premium">
     <button id="premiumClose" class="close" type="button" data-i18n-aria-label="close" aria-label="ပိတ်ရန်">✕</button>
-    <h2 data-i18n="premiumTitle">Premium Plan ရွေးချယ်ရန်</h2>
-    <p class="muted" data-i18n="premiumSub">ကြိုက်တဲ့ Plan ကို ရွေးပြီး ဆက်သွယ်လိုက်ပါ။</p>
-    <div class="premium-plans" role="radiogroup">
-      <button class="premium-card selected" type="button" data-premium-plan="silver" role="radio" aria-checked="true"><strong data-i18n="silverPlan">Silver Plan</strong><span data-i18n="silverDur">ရက် ၃၀</span><span class="premium-price" data-i18n="silverPrice">၅၀၀၀ ကျပ်</span></button>
-      <button class="premium-card" type="button" data-premium-plan="gold" role="radio" aria-checked="false"><strong data-i18n="goldPlan">Gold Plan</strong><span data-i18n="goldDur">၃ လ</span><span class="premium-price" data-i18n="goldPrice">၁၃၀၀၀ ကျပ်</span></button>
-      <button class="premium-card" type="button" data-premium-plan="diamond" role="radio" aria-checked="false"><strong data-i18n="diamondPlan">Diamond Plan</strong><span data-i18n="diamondDur">၁ နှစ်</span><span class="premium-price" data-i18n="diamondPrice">၅၀၀၀၀ ကျပ်</span></button>
+
+    <!-- Step 1: choose a plan -->
+    <div id="premiumStep1">
+      <h2 data-i18n="premiumTitle">Premium Plan ရွေးချယ်ရန်</h2>
+      <p class="muted" data-i18n="premiumSub">ကြိုက်တဲ့ Plan ကို ရွေးပြီး ဆက်သွားပါ။</p>
+      <div class="premium-plans" role="radiogroup">
+        <button class="premium-card selected" type="button" data-premium-plan="silver" role="radio" aria-checked="true"><strong data-i18n="silverPlan">Silver Plan</strong><span data-i18n="silverDur">ရက် ၃၀</span><span class="premium-price" data-i18n="silverPrice">၅၀၀၀ ကျပ်</span></button>
+        <button class="premium-card" type="button" data-premium-plan="gold" role="radio" aria-checked="false"><strong data-i18n="goldPlan">Gold Plan</strong><span data-i18n="goldDur">၃ လ</span><span class="premium-price" data-i18n="goldPrice">၁၃၀၀၀ ကျပ်</span></button>
+        <button class="premium-card" type="button" data-premium-plan="diamond" role="radio" aria-checked="false"><strong data-i18n="diamondPlan">Diamond Plan</strong><span data-i18n="diamondDur">၁ နှစ်</span><span class="premium-price" data-i18n="diamondPrice">၅၀၀၀၀ ကျပ်</span></button>
+      </div>
+      <button id="premiumNext" class="premium-next" type="button" data-i18n="premiumNext">ဆက်သွားရန်</button>
     </div>
-    <a id="premiumContact" class="fb-btn premium-contact" href="https://t.me/JobiMM_Bot?start=premium_silver" target="_blank" rel="noopener" data-i18n="premiumContact">Premium မြှင့်တင်ရန် ဆက်သွယ်ရန်</a>
+
+    <!-- Step 2: payment details -->
+    <div id="premiumStep2" class="hidden">
+      <h2 data-i18n="premiumPayTitle">ငွေလွှဲရန်</h2>
+      <p id="premiumPayPlan" class="pay-summary"></p>
+      <span class="pay-label" data-i18n="payMethodTitle">ငွေလွှဲနည်းလမ်း ရွေးချယ်ပါ</span>
+      <div class="pay-methods" role="radiogroup">
+        <button class="pay-method-card selected" type="button" data-pay-method="KBZ Pay" role="radio" aria-checked="true">KBZ Pay</button>
+        <button class="pay-method-card" type="button" data-pay-method="AYA Pay" role="radio" aria-checked="false">AYA Pay</button>
+        <button class="pay-method-card" type="button" data-pay-method="Wave Pay" role="radio" aria-checked="false">Wave Pay</button>
+      </div>
+      <label class="pay-label" for="payerName" data-i18n="payerNameLabel">ငွေလွှဲမည့်အကောင့်နာမည်</label>
+      <input id="payerName" class="pay-input" type="text" data-i18n-placeholder="payerNamePlaceholder" placeholder="ဥပမာ - Aung Aung" autocomplete="name" maxlength="80">
+      <p id="payerNameError" class="pay-error hidden" role="alert"></p>
+      <label class="pay-label" for="payerPhone" data-i18n="payerPhoneLabel">ငွေလွှဲမည့်အကောင့်ဖုန်းနံပါတ်</label>
+      <input id="payerPhone" class="pay-input" type="tel" data-i18n-placeholder="payerPhonePlaceholder" placeholder="ဥပမာ - 09xxxxxxxxx" autocomplete="tel" inputmode="tel" maxlength="16">
+      <p id="payerPhoneError" class="pay-error hidden" role="alert"></p>
+      <div class="pay-account">
+        <div class="pay-to"><span id="premiumAccountMethod">KBZ Pay</span> · <span data-i18n="payToLabel">ဒီအကောင့်သို့ ငွေလွှဲပေးပါ</span></div>
+        <div id="premiumAccountNumber" class="pay-number">09756295739</div>
+        <div class="pay-name">Aw Wathone</div>
+        <button id="premiumCopyNumber" class="pay-copy" type="button" data-i18n="copyNumber">နံပါတ် Copy ကူးရန်</button>
+      </div>
+      <label class="pay-label" for="receiptLast6" data-i18n="receiptLabel">ငွေလွှဲပြေစာ နောက်ဆုံးဂဏန်း ၆ လုံး</label>
+      <input id="receiptLast6" class="pay-input" type="text" data-i18n-placeholder="receiptPlaceholder" placeholder="ဂဏန်း ၆ လုံး" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off">
+      <p id="receiptError" class="pay-error hidden" role="alert"></p>
+      <p id="premiumSubmitError" class="pay-error hidden" role="alert"></p>
+      <div class="pay-actions">
+        <button id="premiumBack" class="pay-back" type="button" data-i18n="premiumBack">နောက်သို့</button>
+        <button id="premiumSubmit" class="premium-submit" type="button" data-i18n="premiumSubmit">ပို့ရန်</button>
+      </div>
+    </div>
+
+    <!-- Step 3: submitted -->
+    <div id="premiumStep3" class="hidden">
+      <div class="pay-success">
+        <div class="pay-success-icon" aria-hidden="true">✅</div>
+        <p data-i18n="premiumSuccess">Admin မှ စစ်ဆေးပြီး မကြာခင် Premium သို့ မြှင့်တင်ပေးပါမယ်</p>
+        <button id="premiumOk" class="premium-next" type="button">OK</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -859,7 +929,7 @@ import {
   fetchSignInMethodsForEmail,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, writeBatch, serverTimestamp,
+  getFirestore, collection, doc, addDoc, getDoc, getDocs, setDoc, deleteDoc, deleteField, writeBatch, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // Jobi MM seed listings (23) — fallback when Firestore is empty/unreachable,
 // and the source for the admin "seed/migrate" button.
@@ -959,11 +1029,33 @@ const I18N = {
     upgradeContact: "Telegram @honesira ကို ဆက်သွယ်ရန်",
     premiumBanner: "5000 ကျပ်တည်းဖြင့် Premium မြှင့်တင်လိုက်ပါ",
     premiumTitle: "Premium Plan ရွေးချယ်ရန်",
-    premiumSub: "ကြိုက်တဲ့ Plan ကို ရွေးပြီး ဆက်သွယ်လိုက်ပါ။",
+    premiumSub: "ကြိုက်တဲ့ Plan ကို ရွေးပြီး ဆက်သွားပါ။",
     silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
     silverDur: "ရက် ၃၀", goldDur: "၃ လ", diamondDur: "၁ နှစ်",
     silverPrice: "၅၀၀၀ ကျပ်", goldPrice: "၁၃၀၀၀ ကျပ်", diamondPrice: "၅၀၀၀၀ ကျပ်",
     premiumContact: "Premium မြှင့်တင်ရန် ဆက်သွယ်ရန်",
+    premiumNext: "ဆက်သွားရန်",
+    premiumPayTitle: "ငွေလွှဲရန်",
+    premiumSelectedPlan: "{plan} · {amount} ကျပ်",
+    payMethodTitle: "ငွေလွှဲနည်းလမ်း ရွေးချယ်ပါ",
+    payerNameLabel: "ငွေလွှဲမည့်အကောင့်နာမည်",
+    payerNamePlaceholder: "ဥပမာ - Aung Aung",
+    payerPhoneLabel: "ငွေလွှဲမည့်အကောင့်ဖုန်းနံပါတ်",
+    payerPhonePlaceholder: "ဥပမာ - 09xxxxxxxxx",
+    payToLabel: "ဒီအကောင့်သို့ ငွေလွှဲပေးပါ",
+    copyNumber: "နံပါတ် Copy ကူးရန်",
+    copiedNumber: "နံပါတ် Copy ကူးပြီးပါပြီ ✓",
+    copyFailed: "Copy ကူးလို့ မရပါ၊ နံပါတ်ကို ကိုယ်တိုင် ရိုက်ထည့်ပါ",
+    receiptLabel: "ငွေလွှဲပြေစာ နောက်ဆုံးဂဏန်း ၆ လုံး",
+    receiptPlaceholder: "ဂဏန်း ၆ လုံး",
+    premiumBack: "နောက်သို့",
+    premiumSubmit: "ပို့ရန်",
+    premiumSubmitting: "ပို့နေသည်…",
+    premiumSuccess: "Admin မှ စစ်ဆေးပြီး မကြာခင် Premium သို့ မြှင့်တင်ပေးပါမယ်",
+    errPayerName: "ငွေလွှဲမည့်အကောင့်နာမည် ဖြည့်ပေးပါ",
+    errPayerPhone: "ဖုန်းနံပါတ် မှန်အောင် ဖြည့်ပေးပါ",
+    errReceipt: "ပြေစာ နောက်ဆုံးဂဏန်း ၆ လုံး ဖြည့်ပေးပါ",
+    errSubmitFailed: "ပို့လို့ မရပါ၊ အင်တာနက် စစ်ပြီး ထပ်ကြိုးစားပါ",
     profile: "Profile",
     viewProfile: "Profile ကြည့်ရန်",
     avatarAlt: "ကိုယ်ပိုင် avatar",
@@ -1188,11 +1280,33 @@ const I18N = {
     upgradeContact: "Contact Telegram @honesira",
     premiumBanner: "Upgrade to Premium for only 5,000 Ks",
     premiumTitle: "Choose a Premium Plan",
-    premiumSub: "Pick a plan and contact us to upgrade.",
+    premiumSub: "Pick a plan and continue to payment.",
     silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
     silverDur: "30 days", goldDur: "3 months", diamondDur: "1 year",
     silverPrice: "5,000 Ks", goldPrice: "13,000 Ks", diamondPrice: "50,000 Ks",
     premiumContact: "Contact to upgrade to Premium",
+    premiumNext: "Continue",
+    premiumPayTitle: "Payment",
+    premiumSelectedPlan: "{plan} · {amount} Ks",
+    payMethodTitle: "Choose a payment method",
+    payerNameLabel: "Your payment account name",
+    payerNamePlaceholder: "e.g. Aung Aung",
+    payerPhoneLabel: "Your payment account phone number",
+    payerPhonePlaceholder: "e.g. 09xxxxxxxxx",
+    payToLabel: "Please transfer to this account",
+    copyNumber: "Copy number",
+    copiedNumber: "Number copied ✓",
+    copyFailed: "Could not copy — please type the number manually",
+    receiptLabel: "Last 6 digits of the transfer receipt",
+    receiptPlaceholder: "6 digits",
+    premiumBack: "Back",
+    premiumSubmit: "Submit",
+    premiumSubmitting: "Sending…",
+    premiumSuccess: "Admin will check and upgrade you to Premium soon.",
+    errPayerName: "Please enter your payment account name",
+    errPayerPhone: "Please enter a valid phone number",
+    errReceipt: "Please enter the last 6 digits of the receipt",
+    errSubmitFailed: "Could not send — check your connection and try again",
     profile: "Profile",
     viewProfile: "View profile",
     avatarAlt: "Your avatar",
@@ -1417,11 +1531,33 @@ const I18N = {
     upgradeContact: "Telegram @honesira に連絡",
     premiumBanner: "たった5,000チャットで Premium にアップグレード",
     premiumTitle: "Premium プランを選ぶ",
-    premiumSub: "プランを選んでお問い合わせください。",
+    premiumSub: "プランを選んで支払いに進んでください。",
     silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
     silverDur: "30日間", goldDur: "3か月", diamondDur: "1年間",
     silverPrice: "5,000チャット", goldPrice: "13,000チャット", diamondPrice: "50,000チャット",
     premiumContact: "Premium アップグレードの連絡",
+    premiumNext: "次へ",
+    premiumPayTitle: "お支払い",
+    premiumSelectedPlan: "{plan} · {amount}チャット",
+    payMethodTitle: "支払い方法を選んでください",
+    payerNameLabel: "送金元アカウント名",
+    payerNamePlaceholder: "例: Aung Aung",
+    payerPhoneLabel: "送金元アカウントの電話番号",
+    payerPhonePlaceholder: "例: 09xxxxxxxxx",
+    payToLabel: "このアカウントへ送金してください",
+    copyNumber: "番号をコピー",
+    copiedNumber: "番号をコピーしました ✓",
+    copyFailed: "コピーできませんでした。番号を手入力してください",
+    receiptLabel: "送金レシートの末尾6桁",
+    receiptPlaceholder: "6桁の数字",
+    premiumBack: "戻る",
+    premiumSubmit: "送信",
+    premiumSubmitting: "送信中…",
+    premiumSuccess: "Adminが確認し、まもなくPremiumにアップグレードします。",
+    errPayerName: "送金元アカウント名を入力してください",
+    errPayerPhone: "正しい電話番号を入力してください",
+    errReceipt: "レシートの末尾6桁を入力してください",
+    errSubmitFailed: "送信できませんでした。接続を確認して再度お試しください",
     profile: "プロフィール",
     viewProfile: "プロフィールを見る",
     avatarAlt: "あなたのアバター",
@@ -2025,15 +2161,146 @@ function openDetail(n) {
   }
 }
 $("detailClose").addEventListener("click", () => $("detailOverlay").classList.add("hidden"));
-function openPremium() { $("settingsOverlay").classList.add("hidden"); $("upgradeOverlay").classList.add("hidden"); $("premiumOverlay").classList.remove("hidden"); }
+/* ---------- Premium purchase: plan -> payment -> submitted ----------
+   The request is saved to Firestore `payment_requests` (admin grants
+   Premium manually after checking the transfer). PAYMENT_NOTIFY_URL
+   will point at a small server (Cloudflare Worker) that forwards the
+   request to the admin on Telegram via the bot; the bot token must
+   never live in this client code. Leave "" until the Worker exists. */
+const PAYMENT_NOTIFY_URL = "https://jobimm-payment-notify.awwathone2.workers.dev";
+const PREMIUM_PLANS = {
+  silver: { planName: "Silver", amount: 5000 },
+  gold: { planName: "Gold", amount: 13000 },
+  diamond: { planName: "Diamond", amount: 50000 },
+};
+const PAY_RECEIVER_NUMBER = "09756295739"; // KBZ Pay / AYA Pay / Wave Pay (Aw Wathone)
+let selectedPremiumPlan = "silver";
+let selectedPayMethod = "KBZ Pay";
+
+function showPremiumStep(n) {
+  for (const step of [1, 2, 3])
+    $("premiumStep" + step).classList.toggle("hidden", step !== n);
+}
+function resetPremiumForm() {
+  showPremiumStep(1);
+  for (const id of ["payerName", "payerPhone", "receiptLast6"]) $(id).value = "";
+  for (const id of ["payerNameError", "payerPhoneError", "receiptError", "premiumSubmitError"])
+    $(id).classList.add("hidden");
+  const submit = $("premiumSubmit");
+  submit.disabled = false;
+  submit.textContent = t("premiumSubmit");
+}
+function openPremium() {
+  $("settingsOverlay").classList.add("hidden");
+  $("upgradeOverlay").classList.add("hidden");
+  resetPremiumForm();
+  $("premiumOverlay").classList.remove("hidden");
+}
 $("premiumBanner").addEventListener("click", openPremium);
 $("upgradeOpenPremium").addEventListener("click", openPremium);
 $("premiumClose").addEventListener("click", () => $("premiumOverlay").classList.add("hidden"));
 $("premiumOverlay").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add("hidden"); });
 document.querySelectorAll("[data-premium-plan]").forEach((card) => card.addEventListener("click", () => {
   document.querySelectorAll("[data-premium-plan]").forEach((c) => { c.classList.toggle("selected", c === card); c.setAttribute("aria-checked", c === card ? "true" : "false"); });
-  $("premiumContact").href = "https://t.me/JobiMM_Bot?start=premium_" + card.dataset.premiumPlan;
+  selectedPremiumPlan = card.dataset.premiumPlan;
 }));
+$("premiumNext").addEventListener("click", () => {
+  const plan = PREMIUM_PLANS[selectedPremiumPlan];
+  $("premiumPayPlan").textContent = t("premiumSelectedPlan", {
+    plan: plan.planName + " Plan",
+    amount: plan.amount.toLocaleString("en-US"),
+  });
+  showPremiumStep(2);
+});
+$("premiumBack").addEventListener("click", () => showPremiumStep(1));
+document.querySelectorAll("[data-pay-method]").forEach((card) => card.addEventListener("click", () => {
+  document.querySelectorAll("[data-pay-method]").forEach((c) => { c.classList.toggle("selected", c === card); c.setAttribute("aria-checked", c === card ? "true" : "false"); });
+  selectedPayMethod = card.dataset.payMethod;
+  $("premiumAccountMethod").textContent = selectedPayMethod;
+}));
+$("premiumCopyNumber").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(PAY_RECEIVER_NUMBER);
+    toast("copiedNumber");
+  } catch {
+    // Fallback for older browsers / non-secure contexts.
+    const ta = document.createElement("textarea");
+    ta.value = PAY_RECEIVER_NUMBER;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch {}
+    ta.remove();
+    toast(ok ? "copiedNumber" : "copyFailed");
+  }
+});
+function payFieldError(inputId, errorId, messageKey) {
+  const err = $(errorId);
+  if (messageKey) {
+    err.textContent = t(messageKey);
+    err.classList.remove("hidden");
+    $(inputId).focus();
+    return false;
+  }
+  err.classList.add("hidden");
+  return true;
+}
+$("premiumSubmit").addEventListener("click", async () => {
+  if (!user) { toast("loginFirstToast"); return; }
+  const payerName = $("payerName").value.trim();
+  const payerPhone = $("payerPhone").value.replace(/[\s-]/g, "");
+  const receiptLast6 = $("receiptLast6").value.trim();
+  if (!payFieldError("payerName", "payerNameError", payerName ? "" : "errPayerName")) return;
+  if (!payFieldError("payerPhone", "payerPhoneError", /^\+?\d{7,15}$/.test(payerPhone) ? "" : "errPayerPhone")) return;
+  if (!payFieldError("receiptLast6", "receiptError", /^\d{6}$/.test(receiptLast6) ? "" : "errReceipt")) return;
+  $("premiumSubmitError").classList.add("hidden");
+  const plan = PREMIUM_PLANS[selectedPremiumPlan];
+  const request = {
+    uid: user.uid,
+    email: user.email || (profile && profile.email) || "",
+    accountName: (profile && profile.name) || "",
+    plan: selectedPremiumPlan,
+    planName: plan.planName,
+    amount: plan.amount,
+    method: selectedPayMethod,
+    payerName,
+    payerPhone,
+    receiptLast6,
+    status: "pending",
+  };
+  const submit = $("premiumSubmit");
+  submit.disabled = true;
+  submit.textContent = t("premiumSubmitting");
+  try {
+    await addDoc(collection(db, "payment_requests"), { ...request, createdAt: serverTimestamp() });
+  } catch (e) {
+    console.warn("payment request failed", e);
+    const err = $("premiumSubmitError");
+    err.textContent = t("errSubmitFailed");
+    err.classList.remove("hidden");
+    submit.disabled = false;
+    submit.textContent = t("premiumSubmit");
+    return;
+  }
+  // Best-effort admin notification; the Firestore record above is the
+  // source of truth, so a notify failure must not block the user.
+  if (PAYMENT_NOTIFY_URL) {
+    try {
+      await fetch(PAYMENT_NOTIFY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(request),
+      });
+    } catch (e) { console.warn("payment notify failed", e); }
+  }
+  showPremiumStep(3);
+});
+$("premiumOk").addEventListener("click", () => {
+  $("premiumOverlay").classList.add("hidden");
+  resetPremiumForm();
+});
 $("trialOk").addEventListener("click", () => $("trialOverlay").classList.add("hidden"));
 $("upgradeClose").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
 $("upgradeLater").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
