@@ -893,7 +893,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 33;
+const APP_VERSION = 34;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1814,6 +1814,18 @@ function refreshNotifBtn() {
   else btn.textContent = t("notifBtn");
 }
 
+// Canonical field grouping: variants collapse under ONE heading in the
+// filter (detail keeps original field text).
+function canonicalField(field) {
+  const f = String(field ?? "").trim();
+  const low = f.toLowerCase();
+  if (f.includes("စက်မှုကုန်ထုတ်") || f.includes("စက်ပစ္စည်းကုန်ထုတ်")) return "စက်မှုကုန်ထုတ်";
+  if (f.includes("ဆောက်လုပ်ရေး") || low.includes("construction")) return "ဆောက်လုပ်ရေး";
+  if (f.includes("သတင်းစာ")) return "သတင်းစာ Scholarship";
+  if (low.startsWith("truck")) return "Truck Driver";
+  if (low.includes("food service") || f.includes("စားသောက်ဆိုင်")) return "စားသောက်ဆိုင်";
+  return f;
+}
 function buildFilterOptions() {
   const fill = (el, values, label) => {
     const cur = el.value;
@@ -1822,7 +1834,16 @@ function buildFilterOptions() {
     el.value = cur;
   };
   fill($("filterCategory"), listings.map((l) => val(l.category)), t("category"));
-  fill($("filterField"), listings.map((l) => val(l.field)), t("field"));
+  const counts = new Map();
+  for (const l of listings) {
+    const cf = canonicalField(val(l.field));
+    counts.set(cf, (counts.get(cf) || 0) + 1);
+  }
+  const el = $("filterField"), cur = el.value;
+  el.innerHTML = `<option value="">${esc(t("field"))} — ${esc(t("all"))}</option>` +
+    [...counts.keys()].sort().map((v) =>
+      `<option value="${esc(v)}">${esc(disp(v))} (${counts.get(v)})</option>`).join("");
+  el.value = counts.has(cur) ? cur : "";
 }
 
 function myData(n) {
@@ -1838,7 +1859,7 @@ function filtered() {
     if (view === "saved" && !mine.saved) return false;
     if (view === "priority" && !mine.priority) return false;
     if (cat && val(l.category) !== cat) return false;
-    if (field && val(l.field) !== field) return false;
+    if (field && canonicalField(val(l.field)) !== field) return false;
     if (app && val(l.applicantLocation) !== app) return false;
     if (status && mine.status !== status) return false;
     if (q) {
