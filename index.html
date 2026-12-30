@@ -706,6 +706,7 @@ import {
   getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect,
   getRedirectResult, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut,
   sendPasswordResetEmail, verifyPasswordResetCode, confirmPasswordReset, applyActionCode,
+  fetchSignInMethodsForEmail,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, writeBatch, serverTimestamp,
@@ -742,7 +743,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 7;
+const APP_VERSION = 8;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1794,7 +1795,14 @@ $("emailForm").addEventListener("submit", async (e) => {
   btn.textContent = t("pleaseWait");
   let failed = false;
   try {
-    if (signupMode) await createUserWithEmailAndPassword(auth, email, pw);
+    if (signupMode) {
+      // Duplicate-email guard: an already-registered mail must be told
+      // the account exists, never silently create/link a second account.
+      let methods = [];
+      try { methods = await fetchSignInMethodsForEmail(auth, email); } catch {}
+      if (methods.length) { const err = new Error("exists"); err.code = "auth/email-already-in-use"; throw err; }
+      await createUserWithEmailAndPassword(auth, email, pw);
+    }
     else await signInWithEmailAndPassword(auth, email, pw);
     showScreen("loading"); // profile gate / app is decided in onAuthStateChanged
   } catch (err) { failed = true; authError(err, email); }
