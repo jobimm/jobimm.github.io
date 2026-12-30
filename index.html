@@ -372,6 +372,15 @@ body.admin-mode #resultInfo, body.admin-mode #list, body.admin-mode #emptyMsg,
 body.admin-mode .ticker { display: none !important; }
 body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top)); }
 
+/* Pretty Premium-required modal (matches update dialog theme) */
+.sheet-upgrade{background:linear-gradient(180deg,#1B2450,#101736);color:#fff;border:1px solid #2E3A6E;border-radius:24px;text-align:center;padding:28px 24px 24px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.sheet-upgrade h2{color:#fff;font-size:1.25rem;margin:10px 0 0}
+.upgrade-crown{font-size:2.2rem;line-height:1}
+.upgrade-body{color:#C9D4F5;margin:12px 0 0;line-height:1.6}
+.upgrade-actions{display:flex;gap:10px;margin-top:22px}
+.upgrade-later{flex:1;background:transparent;color:#fff;border:1.5px solid #5A6A9A;border-radius:14px;min-height:52px;font-weight:700}
+.upgrade-premium{flex:1.8;background:linear-gradient(90deg,#F5B921,#FF8A3D);color:#17203A;border:0;border-radius:14px;min-height:52px;font-weight:900}
+
 </style>
 </head>
 <body>
@@ -647,10 +656,23 @@ body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top));
 <div id="upgradeOverlay" class="overlay hidden" role="dialog" aria-modal="true">
   <div class="sheet sheet-upgrade">
     <button id="upgradeClose" class="close" type="button" data-i18n-aria-label="close" aria-label="ပိတ်ရန်">✕</button>
-    <h2 data-i18n="upgradeTitle">Premium လိုအပ်တယ်</h2>
-    <p class="muted" data-i18n="upgradeBody">Free Plan နဲ့ အလုပ်ခေါ်စာ အသေးစိတ် ဖွင့်ကြည့်လို့ မရဘူး။ Premium ဝယ်မှ အသေးစိတ်နဲ့ Premium Features အကုန် သုံးလို့ရမယ်။ ဝယ်ဖို့ Telegram ကနေ ဆက်သွယ်ပါ။</p>
-    <button id="upgradeOpenPremium" class="fb-btn" type="button" data-i18n="premiumTitle">Premium Plan ရွေးချယ်ရန်</button>
-    <button id="upgradeLater" class="btn btn-block" type="button" data-i18n="later">Later</button>
+    <div class="upgrade-crown" aria-hidden="true">👑</div>
+    <h2 data-i18n="upgradeTitle">Premium သို့အဆင့်မြှင့်တင်ရန်လိုအပ်ပါသည်</h2>
+    <p class="upgrade-body" data-i18n="upgradeBody">Free Plan ဖြင့် အသေးစိတ်အချက်အလက်များကြည့်ရှု၍မရနိုင်ပါ။</p>
+    <div class="upgrade-actions">
+      <button id="upgradeLater" class="btn upgrade-later" type="button" data-i18n="later">Later</button>
+      <button id="upgradeOpenPremium" class="btn upgrade-premium" type="button">👑 <span data-i18n="premiumTitle">Premium Plan ရွေးချယ်ရန်</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="trialOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+  <div class="sheet sheet-upgrade">
+    <div class="upgrade-crown" aria-hidden="true">🎉</div>
+    <p class="upgrade-body" style="color:#fff;font-weight:700;font-size:1.05rem" data-i18n="trialWelcome">၇ ရက်တာ အခမဲ့အသုံးပြုခွင့်ရရှိပါသည်။</p>
+    <div class="upgrade-actions">
+      <button id="trialOk" class="btn upgrade-premium" type="button">OK</button>
+    </div>
   </div>
 </div>
 
@@ -829,7 +851,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 30;
+const APP_VERSION = 31;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -888,8 +910,9 @@ const I18N = {
     adminExpiry: "သက်တမ်းကုန်",
     adminTrialGrant: "Trial ပေးရန်", adminTrialRemove: "Trial ဖြုတ်ရန်",
     adminTrialLeft: "Trial ကျန် {days} ရက်", adminTrialExpired: "Trial ကုန်ပြီ",
-    upgradeTitle: "Premium လိုအပ်တယ်",
-    upgradeBody: "Free Plan နဲ့ အလုပ်ခေါ်စာ အသေးစိတ် ဖွင့်ကြည့်လို့ မရဘူး။ Premium ဝယ်မှ အသေးစိတ်နဲ့ Premium Features အကုန် သုံးလို့ရမယ်။ ဝယ်ဖို့ Telegram ကနေ ဆက်သွယ်ပါ။",
+    trialWelcome: "၇ ရက်တာ အခမဲ့အသုံးပြုခွင့်ရရှိပါသည်။",
+    upgradeTitle: "Premium သို့အဆင့်မြှင့်တင်ရန်လိုအပ်ပါသည်",
+    upgradeBody: "Free Plan ဖြင့် အသေးစိတ်အချက်အလက်များကြည့်ရှု၍မရနိုင်ပါ။",
     upgradeContact: "Telegram @honesira ကို ဆက်သွယ်ရန်",
     premiumBanner: "5000 ကျပ်တည်းဖြင့် Premium မြှင့်တင်လိုက်ပါ",
     premiumTitle: "Premium Plan ရွေးချယ်ရန်",
@@ -1109,8 +1132,9 @@ const I18N = {
     adminExpiry: "Expires",
     adminTrialGrant: "Grant Trial", adminTrialRemove: "Remove Trial",
     adminTrialLeft: "Trial: {days} days left", adminTrialExpired: "Trial expired",
-    upgradeTitle: "Premium needed",
-    upgradeBody: "The Free Plan can't open job details. Buy Premium to view details and use all Premium features. Contact us on Telegram to buy.",
+    trialWelcome: "You have received 7 days of free access.",
+    upgradeTitle: "Premium upgrade required",
+    upgradeBody: "Details cannot be viewed on the Free Plan.",
     upgradeContact: "Contact Telegram @honesira",
     premiumBanner: "Upgrade to Premium for only 5,000 Ks",
     premiumTitle: "Choose a Premium Plan",
@@ -1330,8 +1354,9 @@ const I18N = {
     adminExpiry: "有効期限",
     adminTrialGrant: "Trial付与", adminTrialRemove: "Trial解除",
     adminTrialLeft: "Trial残り{days}日", adminTrialExpired: "Trial終了",
-    upgradeTitle: "Premium が必要です",
-    upgradeBody: "Free Plan では求人の詳細を開けません。Premium を購入すると詳細と Premium 機能をすべて使えます。購入は Telegram でご連絡ください。",
+    trialWelcome: "7日間の無料利用が付与されました。",
+    upgradeTitle: "Premium へのアップグレードが必要です",
+    upgradeBody: "Free Plan では詳細情報を表示できません。",
     upgradeContact: "Telegram @honesira に連絡",
     premiumBanner: "たった5,000チャットで Premium にアップグレード",
     premiumTitle: "Premium プランを選ぶ",
@@ -1743,6 +1768,7 @@ function render() {
   const priCount = [...saved.values()].filter((s) => s.priority).length;
   $("priorityCount").textContent = priCount;
   $("allBtn").classList.toggle("hidden", view === "all");
+  if (view !== "all" && !planInfo().fullAccess) view = "all";
   const viewLabel = view === "saved" ? t("savedJobs") : view === "priority" ? t("priorityJobs") : t("jobListings");
   $("resultInfo").textContent = t("resultCount", { label: viewLabel, count: rows.length });
   $("emptyMsg").classList.toggle("hidden", rows.length > 0);
@@ -1803,6 +1829,7 @@ async function ensureTrialStart() {
   if (!user || !profile || trialStartWriteTried) return;
   if (isPremiumProfile(profile) || profile.createdAt || profile.trialStartAt) return;
   trialStartWriteTried = true;
+  const isNewAccount = profileMode !== "edit" && !(profile && profile.createdAt);
   try {
     await setDoc(doc(db, "users", user.uid), { trialStartAt: serverTimestamp() }, { merge: true });
     profile = { ...profile, trialStartAt: new Date() };
@@ -1818,6 +1845,11 @@ function planLabel() {
   }
   if (info.trial) return `${t("freePlan")} ${t("trialDaysLeft", { days: info.daysLeft })}`;
   return t("freePlan");
+}
+function showTrialWelcome() {
+  const key = "trialWelcomeShown_" + (user ? user.uid : "");
+  try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); } catch (e) {}
+  $("trialOverlay").classList.remove("hidden");
 }
 function showUpgradePrompt() {
   $("upgradeOverlay").classList.remove("hidden");
@@ -1878,6 +1910,7 @@ document.querySelectorAll("[data-premium-plan]").forEach((card) => card.addEvent
   document.querySelectorAll("[data-premium-plan]").forEach((c) => { c.classList.toggle("selected", c === card); c.setAttribute("aria-checked", c === card ? "true" : "false"); });
   $("premiumContact").href = "https://t.me/JobiMM_Bot?start=premium_" + card.dataset.premiumPlan;
 }));
+$("trialOk").addEventListener("click", () => $("trialOverlay").classList.add("hidden"));
 $("upgradeClose").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
 $("upgradeLater").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
 $("upgradeOverlay").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add("hidden"); });
@@ -2422,7 +2455,7 @@ $("profileForm").addEventListener("submit", async (e) => {
     renderProfileHeader();
     renderSettings();
     if (profileMode === "edit") { closeProfileForm(); toast("profileSaved"); }
-    else enterApp(true);
+    else { enterApp(true); if (isNewAccount) showTrialWelcome(); }
   } catch (ex) {
     console.warn(ex);
     err("errSaveRetry");
@@ -2646,7 +2679,7 @@ async function deleteListing(l) {
 }
 
 /* ---------- view / filters ---------- */
-$("priorityBtn").addEventListener("click", () => { view = "priority"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+$("priorityBtn").addEventListener("click", () => { if (!planInfo().fullAccess) { view = "all"; render(); showUpgradePrompt(); return; } view = "priority"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 $("allBtn").addEventListener("click", () => { view = "all"; render(); });
 for (const id of ["searchInput", "filterCategory", "filterField", "filterApplicant", "filterStatus"]) {
   $(id).addEventListener("input", render);
