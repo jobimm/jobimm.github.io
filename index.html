@@ -549,7 +549,7 @@ body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top));
       <p id="levelBadges" class="level-badges"></p>
     </div>
     <div class="profile-strip-actions">
-      <button id="editProfileBtn" class="btn" type="button">✏️ <span data-i18n="editProfile">Profile ပြင်ရန်</span></button>
+      <button id="editProfileBtn" class="btn" type="button">👑 <span data-i18n="premiumUpgradeBtn">Premium သို့မြှင့်တင်ရန်</span></button>
       <button id="signOutBtn" class="btn btn-signout" type="button" data-i18n="logout">Logout</button>
     </div>
   </section>
@@ -972,7 +972,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 42;
+const APP_VERSION = 43;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1048,6 +1048,7 @@ const I18N = {
     upgradeBody: "Free Plan ဖြင့် အသေးစိတ်အချက်အလက်များကြည့်ရှု၍မရနိုင်ပါ။",
     upgradeContact: "Telegram @JobiMMService_bot ကို ဆက်သွယ်ရန်",
     premiumBanner: "5000 ကျပ်တည်းဖြင့် Premium မြှင့်တင်လိုက်ပါ",
+    premiumUpgradeBtn: "Premium သို့မြှင့်တင်ရန်",
     premiumTitle: "Premium Plan ရွေးချယ်ရန်",
     premiumSub: "ကြိုက်တဲ့ Plan ကို ရွေးပြီး ဆက်သွားပါ။",
     silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
@@ -1310,6 +1311,7 @@ const I18N = {
     upgradeBody: "Details cannot be viewed on the Free Plan.",
     upgradeContact: "Contact Telegram @JobiMMService_bot",
     premiumBanner: "Upgrade to Premium for only 5,000 Ks",
+    premiumUpgradeBtn: "Upgrade to Premium",
     premiumTitle: "Choose a Premium Plan",
     premiumSub: "Pick a plan and continue to payment.",
     silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
@@ -1572,6 +1574,7 @@ const I18N = {
     upgradeBody: "Free Plan では詳細情報を表示できません。",
     upgradeContact: "Telegram @JobiMMService_bot に連絡",
     premiumBanner: "たった5,000チャットで Premium にアップグレード",
+    premiumUpgradeBtn: "Premium にアップグレード",
     premiumTitle: "Premium プランを選ぶ",
     premiumSub: "プランを選んで支払いに進んでください。",
     silverPlan: "Silver Plan", goldPlan: "Gold Plan", diamondPlan: "Diamond Plan",
@@ -2210,7 +2213,6 @@ $("detailClose").addEventListener("click", () => $("detailOverlay").classList.ad
    will point at a small server (Cloudflare Worker) that forwards the
    request to the admin on Telegram via the bot; the bot token must
    never live in this client code. Leave "" until the Worker exists. */
-const PAYMENT_NOTIFY_URL = "https://jobimm-payment-notify.awwathone2.workers.dev";
 const PREMIUM_PLANS = {
   silver: { planName: "Silver", amount: 5000 },
   gold: { planName: "Gold", amount: 13000 },
@@ -2313,32 +2315,15 @@ $("premiumSubmit").addEventListener("click", async () => {
     receiptLast6,
     status: "pending",
   };
-  const submit = $("premiumSubmit");
-  submit.disabled = true;
-  submit.textContent = t("premiumSubmitting");
+  // Optimistic: show success immediately; Firestore write in background
+  // (Apps Script poller notifies Admin). Only report if write fails.
+  showPremiumStep(3);
   try {
     await addDoc(collection(db, "payment_requests"), { ...request, createdAt: serverTimestamp() });
   } catch (e) {
     console.warn("payment request failed", e);
-    const err = $("premiumSubmitError");
-    err.textContent = t("errSubmitFailed");
-    err.classList.remove("hidden");
-    submit.disabled = false;
-    submit.textContent = t("premiumSubmit");
-    return;
+    toast("errSubmitFailed");
   }
-  // Best-effort admin notification; the Firestore record above is the
-  // source of truth, so a notify failure must not block the user.
-  if (PAYMENT_NOTIFY_URL) {
-    try {
-      await fetch(PAYMENT_NOTIFY_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(request),
-      });
-    } catch (e) { console.warn("payment notify failed", e); }
-  }
-  showPremiumStep(3);
 });
 $("premiumOk").addEventListener("click", () => {
   $("premiumOverlay").classList.add("hidden");
@@ -2896,7 +2881,7 @@ $("profileOverlay").addEventListener("click", (e) => {
   if (e.target === e.currentTarget && profileMode === "edit") closeProfileForm();
 });
 $("profileBtn").addEventListener("click", () => openProfileForm("edit"));
-$("editProfileBtn").addEventListener("click", () => openProfileForm("edit"));
+$("editProfileBtn").addEventListener("click", openPremium);
 document.querySelectorAll('input[name="gender"]').forEach((r) =>
   r.addEventListener("change", () => { $("profileFormAvatar").src = avatarFor(r.value); }));
 
