@@ -963,7 +963,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 38;
+const APP_VERSION = 39;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -2098,6 +2098,7 @@ async function ensureTrialStart() {
   if (!user || !profile || trialStartWriteTried) return;
   if (isPremiumProfile(profile) || profile.createdAt || profile.trialStartAt) return;
   trialStartWriteTried = true;
+  const isNewAccount = profileMode !== "edit" && !(profile && profile.createdAt);
   const isNewAccount = profileMode !== "edit" && !(profile && profile.createdAt);
   try {
     await setDoc(doc(db, "users", user.uid), { trialStartAt: serverTimestamp() }, { merge: true });
