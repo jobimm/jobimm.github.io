@@ -766,7 +766,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 14;
+const APP_VERSION = 15;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -930,7 +930,7 @@ const I18N = {
     location: "နေရာ",
     agency: "အေဂျင်စီ / ကျောင်း",
     salary: "လစာ",
-    requirement: "လိုအပ်ချက်", japaneseLevel: "ဂျပန်စာ Level", education: "ပညာအရည်အချင်း", passport: "Passport လိုအပ်ချက်",
+    requirement: "လိုအပ်ချက်", japaneseLevel: "ဂျပန်စာ Level", education: "ပညာအရည်အချင်း", passport: "Passport လိုအပ်ချက်", jpExamUnknown: "(JLPT or Nat Test မည်သည့်ဟာလဲမသိရပါ)",
     eduMiddle: "အလယ်တန်းအောင်", eduHigh: "အထက်တန်းအောင်", eduUniStudent: "တက္ကသိုလ်ကျောင်းသား/သူ", eduGraduate: "ဘွဲ့ရ", eduOther: "အခြား",
     chooseEducation: "ပညာအရည်အချင်း ရွေးပါ", errChooseEducation: "ပညာအရည်အချင်း ရွေးပေးပါ",
     certificate: "အောင်လက်မှတ်",
@@ -1121,7 +1121,7 @@ const I18N = {
     location: "Location",
     agency: "Agency / School",
     salary: "Salary",
-    requirement: "Requirement", japaneseLevel: "Japanese level", education: "Education", passport: "Passport",
+    requirement: "Requirement", japaneseLevel: "Japanese level", education: "Education", passport: "Passport", jpExamUnknown: "(JLPT or Nat Test not specified)",
     eduMiddle: "Middle school graduate", eduHigh: "High school graduate", eduUniStudent: "University student", eduGraduate: "University graduate", eduOther: "Other",
     chooseEducation: "Select education", errChooseEducation: "Please select your education",
     certificate: "Certificate",
@@ -1312,7 +1312,7 @@ const I18N = {
     location: "勤務地",
     agency: "エージェンシー／学校",
     salary: "給与",
-    requirement: "応募条件", japaneseLevel: "日本語レベル", education: "学歴", passport: "パスポート",
+    requirement: "応募条件", japaneseLevel: "日本語レベル", education: "学歴", passport: "パスポート", jpExamUnknown: "(JLPTかNat Testか不明)",
     eduMiddle: "中学校卒業", eduHigh: "高校卒業", eduUniStudent: "大学生", eduGraduate: "大学卒業", eduOther: "その他",
     chooseEducation: "学歴を選択", errChooseEducation: "学歴を選択してください",
     certificate: "資格・証明書",
@@ -1493,6 +1493,14 @@ function shortJapaneseLevel(l) {
   }
   return parts.length ? parts.join(" / ") : UNKNOWN;
 }
+// Detail: clarify exam type — bare "N4" with no JLPT/Nat/JFT stated gets
+// a note that the original post didn't say which exam.
+function detailJapaneseLevel(l) {
+  const full = japaneseLevelOf(l);
+  if (!full || full === UNKNOWN) return full;
+  if (/\bN[1-5]\b/.test(full) && !/JLPT|Nat|JFT/i.test(full)) return full + " " + t("jpExamUnknown");
+  return full;
+}
 function educationOf(l) {
   if (l.education && l.education !== UNKNOWN) return l.education;
   return splitRequirement(l.requirement).edu.join("၊ ") || UNKNOWN;
@@ -1614,7 +1622,7 @@ function openDetail(n) {
   const rows = [
     [t("category"), disp(l.category)], [t("detailJob"), disp(l.title)], [t("field"), disp(l.field)],
     [t("location"), disp(l.location)], [t("agency"), disp(l.agency)], [t("salary"), disp(l.salary)],
-    [t("genderLabel"), disp(l.gender)], [t("japaneseLevel"), disp(japaneseLevelOf(l))],
+    [t("genderLabel"), disp(l.gender)], [t("japaneseLevel"), disp(detailJapaneseLevel(l))],
     [t("education"), disp(educationOf(l))], [t("passport"), disp(l.passport)], [t("requirement"), disp(l.requirement)], [t("certificate"), disp(l.certificate)],
     [t("deadline"), disp(l.deadline)], [t("headcount"), disp(l.headcount)],
     [t("applicantLocation"), applicantLabel(l.applicantLocation)],
