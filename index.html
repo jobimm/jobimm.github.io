@@ -646,7 +646,7 @@ button.fb-btn{border:0;width:100%;cursor:pointer;font:inherit}
       <button class="premium-card" type="button" data-premium-plan="gold" role="radio" aria-checked="false"><strong data-i18n="goldPlan">Gold Plan</strong><span data-i18n="goldDur">၃ လ</span><span class="premium-price" data-i18n="goldPrice">၁၃၀၀၀ ကျပ်</span></button>
       <button class="premium-card" type="button" data-premium-plan="diamond" role="radio" aria-checked="false"><strong data-i18n="diamondPlan">Diamond Plan</strong><span data-i18n="diamondDur">၁ နှစ်</span><span class="premium-price" data-i18n="diamondPrice">၅၀၀၀၀ ကျပ်</span></button>
     </div>
-    <a class="fb-btn premium-contact" href="https://t.me/honesira" target="_blank" rel="noopener" data-i18n="premiumContact">Premium မြှင့်တင်ရန် ဆက်သွယ်ရန်</a>
+    <a id="premiumContact" class="fb-btn premium-contact" href="https://t.me/JobiMM_Bot?start=premium_silver" target="_blank" rel="noopener" data-i18n="premiumContact">Premium မြှင့်တင်ရန် ဆက်သွယ်ရန်</a>
   </div>
 </div>
 
@@ -810,7 +810,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 21;
+const APP_VERSION = 22;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1807,6 +1807,7 @@ $("premiumClose").addEventListener("click", () => $("premiumOverlay").classList.
 $("premiumOverlay").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add("hidden"); });
 document.querySelectorAll("[data-premium-plan]").forEach((card) => card.addEventListener("click", () => {
   document.querySelectorAll("[data-premium-plan]").forEach((c) => { c.classList.toggle("selected", c === card); c.setAttribute("aria-checked", c === card ? "true" : "false"); });
+  $("premiumContact").href = "https://t.me/JobiMM_Bot?start=premium_" + card.dataset.premiumPlan;
 }));
 $("upgradeClose").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
 $("upgradeLater").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
