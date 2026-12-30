@@ -859,7 +859,7 @@ import {
   fetchSignInMethodsForEmail,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
-  getFirestore, collection, doc, getDoc, getDocs, getCountFromServer, setDoc, deleteDoc, deleteField, writeBatch, serverTimestamp,
+  getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, deleteField, writeBatch, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 // Jobi MM seed listings (23) — fallback when Firestore is empty/unreachable,
 // and the source for the admin "seed/migrate" button.
@@ -893,7 +893,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 34;
+const APP_VERSION = 35;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1130,6 +1130,7 @@ const I18N = {
     fDeadline: "Deadline / Intake",
     fHeadcount: "ဦးရေ",
     fApplicantLocation: "လျှောက်ထားနိုင်သည့်နေရာ (ဂျပန်ပြည်တွင်း/ပြည်ပ/နှစ်မျိုးလုံး/မဖော်ပြ)",
+    fPostedAt: "မူရင်း post တင်သည့်ရက် (YYYY-MM-DD / မဖော်ပြ)",
     fLink: "Facebook post link",
     formEditTitle: "#{number} ပြင်ရန်",
     formAddTitle: "အလုပ်အသစ် ထည့်ရန် (#{number})",
@@ -1358,6 +1359,7 @@ const I18N = {
     fDeadline: "Deadline / Intake",
     fHeadcount: "Openings",
     fApplicantLocation: "Where you can apply from (ဂျပန်ပြည်တွင်း/ပြည်ပ/နှစ်မျိုးလုံး/မဖော်ပြ)",
+    fPostedAt: "Original post date (YYYY-MM-DD / မဖော်ပြ)",
     fLink: "Facebook post link",
     formEditTitle: "Edit #{number}",
     formAddTitle: "Add new job (#{number})",
@@ -1586,6 +1588,7 @@ const I18N = {
     fDeadline: "締切／入社時期",
     fHeadcount: "募集人数",
     fApplicantLocation: "応募可能地域（ဂျပန်ပြည်တွင်း/ပြည်ပ/နှစ်မျိုးလုံး/မဖော်ပြ）",
+    fPostedAt: "元の投稿日 (YYYY-MM-DD / မဖော်ပြ)",
     fLink: "Facebook投稿リンク",
     formEditTitle: "#{number} を編集",
     formAddTitle: "新しい求人を追加 (#{number})",
@@ -1767,6 +1770,19 @@ function toast(key, vars) {
 }
 
 /* ---------- listings ---------- */
+// postedAt = original post date ("YYYY-MM-DD"). Hide listings posted more
+// than 30 days ago; missing / မဖော်ပြ / unparseable postedAt stays visible.
+function isVisibleListing(l) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(l?.postedAt ?? "").trim());
+  if (!m) return true;
+  const posted = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  // Reject rollover dates (e.g. 2026-02-31) as unparseable -> keep visible.
+  if (posted.getFullYear() !== Number(m[1]) || posted.getMonth() !== Number(m[2]) - 1
+      || posted.getDate() !== Number(m[3])) return true;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  return (today - posted) / 86400000 <= 30;
+}
+function visibleListings() { return listings.filter(isVisibleListing); }
 async function loadListings() {
   try {
     const snap = await getDocs(collection(db, "listings"));
@@ -1786,7 +1802,7 @@ async function loadListings() {
   buildFilterOptions();
   render();
   updateAdmin();
-  noteListingCount(listings.length);
+  noteListingCount(visibleListings().length);
 }
 
 /* ---------- new-listing notifications (web, best effort) ---------- */
@@ -1801,8 +1817,8 @@ function noteListingCount(count) {
 }
 async function pollListingCount() {
   try {
-    const snap = await getCountFromServer(collection(db, "listings"));
-    noteListingCount(snap.data().count);
+    const snap = await getDocs(collection(db, "listings"));
+    noteListingCount(snap.docs.filter((d) => isVisibleListing(d.data())).length);
   } catch {}
 }
 setInterval(pollListingCount, 5 * 60 * 1000);
@@ -1833,9 +1849,10 @@ function buildFilterOptions() {
       [...new Set(values)].sort().map((v) => `<option value="${esc(v)}">${esc(disp(v))}</option>`).join("");
     el.value = cur;
   };
-  fill($("filterCategory"), listings.map((l) => val(l.category)), t("category"));
+  const vis = visibleListings();
+  fill($("filterCategory"), vis.map((l) => val(l.category)), t("category"));
   const counts = new Map();
-  for (const l of listings) {
+  for (const l of vis) {
     const cf = canonicalField(val(l.field));
     counts.set(cf, (counts.get(cf) || 0) + 1);
   }
@@ -1854,7 +1871,7 @@ function filtered() {
   const q = $("searchInput").value.trim().toLowerCase();
   const cat = $("filterCategory").value, field = $("filterField").value;
   const app = $("filterApplicant").value, status = $("filterStatus").value;
-  return listings.filter((l) => {
+  return visibleListings().filter((l) => {
     const mine = myData(l.number);
     if (view === "saved" && !mine.saved) return false;
     if (view === "priority" && !mine.priority) return false;
@@ -1872,7 +1889,7 @@ function filtered() {
 
 function render() {
   const rows = filtered();
-  const priCount = [...saved.values()].filter((s) => s.priority).length;
+  const priCount = visibleListings().filter((l) => myData(l.number).priority).length;
   $("priorityCount").textContent = priCount;
   $("allBtn").classList.toggle("hidden", view === "all");
   if (view !== "all" && !planInfo().fullAccess) view = "all";
@@ -1967,7 +1984,7 @@ function openDetail(n) {
   if (!requireLogin()) return;
   if (!planInfo().fullAccess) { showUpgradePrompt(); return; }
   const l = listings.find((x) => x.number === n);
-  if (!l) return;
+  if (!l || !isVisibleListing(l)) return;
   detailNumber = n;
   const mine = myData(n);
   const rows = [
@@ -2766,7 +2783,7 @@ const FORM_FIELDS = [
   ["requirement", "fRequirement"],
   ["certificate", "fCertificate"], ["deadline", "fDeadline"],
   ["headcount", "fHeadcount"], ["applicantLocation", "fApplicantLocation"],
-  ["link", "fLink"],
+  ["postedAt", "fPostedAt"], ["link", "fLink"],
 ];
 let editingNumber = null;
 function openForm(existing = null) {
