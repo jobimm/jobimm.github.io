@@ -146,6 +146,8 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
 .my-row{display:flex;gap:9px;flex-wrap:wrap}
 .my-box select,.my-box textarea{width:100%;margin-top:10px;padding:11px;border:1.5px solid var(--line);border-radius:12px;background:var(--input-bg)}
 .toggle-on{background:linear-gradient(120deg,var(--purple),var(--blue))!important;color:#fff!important;border-color:transparent!important}
+.toggle-save-on{background:linear-gradient(120deg,#86efac,#4ade80)!important;color:#052e16!important;border:2px solid #22c55e!important;box-shadow:0 0 0 3px rgba(74,222,128,.35),0 0 14px rgba(74,222,128,.65);font-weight:800}
+.toggle-priority-on{background:linear-gradient(120deg,#fef08a,#fde047)!important;color:#3a2a00!important;border:2px solid #eab308!important;box-shadow:0 0 0 3px rgba(253,224,71,.35),0 0 14px rgba(253,224,71,.65);font-weight:800}
 .fb-btn{display:block;text-align:center;text-decoration:none;background:#1877f2;color:#fff;font-weight:800;
   border-radius:14px;padding:16px;margin-top:16px;font-size:1.02rem}
 .admin-actions{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
@@ -828,7 +830,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 27;
+const APP_VERSION = 28;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1025,7 +1027,8 @@ const I18N = {
     deadline: "Deadline / Intake",
     headcount: "ဦးရေ",
     saveJob: "Save လုပ်ရန်",
-    savedJob: "Save ထားပြီး",
+    savedJob: "Save လုပ်ပြီး",
+    prioritizedJob: "ဦးစားပေးပြီး",
     notePlaceholder: "ကိုယ်ပိုင် မှတ်စု (ကိုယ်ပဲ မြင်ရမယ်)",
     edit: "ပြင်ရန်",
     delete: "ဖျက်ရန်",
@@ -1244,6 +1247,7 @@ const I18N = {
     headcount: "Openings",
     saveJob: "Save",
     savedJob: "Saved",
+    prioritizedJob: "Prioritized",
     notePlaceholder: "Your private note (only you can see it)",
     edit: "Edit",
     delete: "Delete",
@@ -1462,6 +1466,7 @@ const I18N = {
     headcount: "募集人数",
     saveJob: "保存する",
     savedJob: "保存済み",
+    prioritizedJob: "優先済み",
     notePlaceholder: "自分用メモ（自分だけが見られます）",
     edit: "編集",
     delete: "削除",
@@ -1836,8 +1841,8 @@ function openDetail(n) {
     <dl class="detail-rows">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     <div class="my-box">
       <div class="my-row">
-        <button id="dSave" class="btn ${mine.saved ? "toggle-on" : ""}" type="button">🔖 ${esc(mine.saved ? t("savedJob") : t("saveJob"))}</button>
-        <button id="dPriority" class="btn ${mine.priority ? "toggle-on" : ""}" type="button">⭐ ${esc(t("priorityJobs"))}</button>
+        <button id="dSave" class="btn ${mine.saved ? "toggle-save-on" : ""}" type="button">🔖 ${esc(mine.saved ? t("savedJob") : t("saveJob"))}</button>
+        <button id="dPriority" class="btn ${mine.priority ? "toggle-priority-on" : ""}" type="button">⭐ ${esc(mine.priority ? t("prioritizedJob") : t("priorityJobs"))}</button>
       </div>
       <select id="dStatus" aria-label="${esc(t("statusLabel"))}">
         ${STATUSES.map((st) => `<option value="${esc(st)}" ${st === mine.status ? "selected" : ""}>${esc(statusLabel(st))}</option>`).join("")}
