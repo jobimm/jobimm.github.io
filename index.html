@@ -810,7 +810,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 19;
+const APP_VERSION = 20;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1797,7 +1797,7 @@ function openDetail(n) {
   }
 }
 $("detailClose").addEventListener("click", () => $("detailOverlay").classList.add("hidden"));
-function openPremium() { $("upgradeOverlay").classList.add("hidden"); $("premiumOverlay").classList.remove("hidden"); }
+function openPremium() { $("settingsOverlay").classList.add("hidden"); $("upgradeOverlay").classList.add("hidden"); $("premiumOverlay").classList.remove("hidden"); }
 $("premiumBanner").addEventListener("click", openPremium);
 $("upgradeOpenPremium").addEventListener("click", openPremium);
 $("premiumClose").addEventListener("click", () => $("premiumOverlay").classList.add("hidden"));
