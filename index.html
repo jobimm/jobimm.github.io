@@ -828,7 +828,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 24;
+const APP_VERSION = 25;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -2685,7 +2685,8 @@ $("updateChip").addEventListener("click", () => {
   showUpdatePrompt();
 });
 $("laterBtn").addEventListener("click", () => {
-  localStorage.setItem("jobi_update_snooze", String(Date.now() + 24 * 3600 * 1000));
+  // No snooze: a newer version always auto-applies on the next check.
+  localStorage.removeItem("jobi_update_snooze");
   $("updateOverlay").classList.add("hidden");
   toast("updateLaterToast");
 });
