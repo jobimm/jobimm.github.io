@@ -499,7 +499,6 @@ body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top));
       <input id="searchInput" type="search" data-i18n-placeholder="searchPlaceholder" placeholder="အမျိုးအစား၊ အလုပ်နာမည်၊ အေဂျင်စီ ရှာရန်" autocomplete="off">
     </label>
     <div class="hero-row">
-      <button id="savedBtn" class="btn btn-saved" type="button">🔖 <span data-i18n="savedJobs">Save ထားတာ</span> <span id="savedCount" class="badge">0</span></button>
       <button id="priorityBtn" class="btn btn-priority" type="button">⭐ <span data-i18n="priorityJobs">ဦးစားပေး</span> <span id="priorityCount" class="badge">0</span></button>
       <button id="allBtn" class="btn btn-all hidden" type="button" data-i18n="allJobsBtn">အားလုံးပြန်ကြည့်</button>
     </div>
@@ -830,7 +829,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 28;
+const APP_VERSION = 29;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1735,9 +1734,7 @@ function filtered() {
 
 function render() {
   const rows = filtered();
-  const savedCount = [...saved.values()].filter((s) => s.saved).length;
   const priCount = [...saved.values()].filter((s) => s.priority).length;
-  $("savedCount").textContent = savedCount;
   $("priorityCount").textContent = priCount;
   $("allBtn").classList.toggle("hidden", view === "all");
   const viewLabel = view === "saved" ? t("savedJobs") : view === "priority" ? t("priorityJobs") : t("jobListings");
@@ -2631,7 +2628,6 @@ async function deleteListing(l) {
 }
 
 /* ---------- view / filters ---------- */
-$("savedBtn").addEventListener("click", () => { view = "saved"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 $("priorityBtn").addEventListener("click", () => { view = "priority"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 $("allBtn").addEventListener("click", () => { view = "all"; render(); });
 for (const id of ["searchInput", "filterCategory", "filterField", "filterApplicant", "filterStatus"]) {
