@@ -743,7 +743,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 9;
+const APP_VERSION = 10;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -2261,6 +2261,18 @@ for (const id of ["searchInput", "filterCategory", "filterField", "filterApplica
 let pendingUpdate = null; // {version, notes, apply: fn}
 function showUpdatePrompt() {
   if (!pendingUpdate) return;
+  // Already updated to this version: never show the prompt again for it.
+  if (pendingUpdate.version <= APP_VERSION) { pendingUpdate = null; $("updateChip").classList.add("hidden"); return; }
+  const updatedTo = Number(localStorage.getItem("jobi_updated_to") || 0);
+  if (updatedTo >= pendingUpdate.version && updatedTo > APP_VERSION) {
+    // User already tapped Update for this version but a stale cache served
+    // old files; force one cache-busting reload instead of re-prompting.
+    if (!sessionStorage.getItem("jobi_force_reload")) {
+      sessionStorage.setItem("jobi_force_reload", "1");
+      location.replace(location.pathname + "?u=" + Date.now());
+    }
+    return;
+  }
   const snoozeUntil = Number(localStorage.getItem("jobi_update_snooze") || 0);
   $("updateChip").classList.remove("hidden");
   if ($("appShell").classList.contains("hidden")) return; // never cover the login/profile gate
@@ -2306,7 +2318,10 @@ $("updateBtn").addEventListener("click", async () => {
   $("downloadPct").textContent = "100%";
   $("downloadBar").style.width = "100%";
   localStorage.removeItem("jobi_update_snooze");
-  setTimeout(() => location.reload(), 450);
+  if (pendingUpdate?.version) localStorage.setItem("jobi_updated_to", String(pendingUpdate.version));
+  // Cache-busting reload so a stale CDN/browser cache cannot serve the
+  // old version again (that made the prompt reappear after updating).
+  setTimeout(() => location.replace(location.pathname + "?u=" + Date.now()), 450);
 });
 
 async function checkRemoteVersion() {
