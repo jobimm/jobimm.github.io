@@ -347,6 +347,9 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
   100% { transform: translateX(-110%); }
 }
 
+.plan-name { font-size: 1.05rem; font-weight: 700; margin: 2px 0; }
+.sheet-upgrade .fb-btn { display: block; text-align: center; margin: 14px 0 10px; }
+
 </style>
 </head>
 <body>
@@ -541,6 +544,12 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
       <button id="settingsLogout" class="btn btn-signout" type="button" data-i18n="logout">Logout</button>
     </div>
 
+    <div id="settingsPlan" class="settings-group hidden">
+      <h3 data-i18n="plan">Plan</h3>
+      <p class="plan-name" id="settingsPlanName"></p>
+      <p class="muted" id="settingsPlanNote"></p>
+    </div>
+
     <div class="settings-group">
       <h3 data-i18n="theme">Theme</h3>
       <div class="segmented" role="group" data-i18n-aria-label="theme" aria-label="Theme">
@@ -603,6 +612,17 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
       </button>
     </div>
     <p id="downloadMsg" class="muted hidden" role="status"></p>
+  </div>
+</div>
+
+<!-- Upgrade prompt: expired Free Plan cannot open details -->
+<div id="upgradeOverlay" class="overlay hidden" role="dialog" aria-modal="true">
+  <div class="sheet sheet-upgrade">
+    <button id="upgradeClose" class="close" type="button" data-i18n-aria-label="close" aria-label="ပိတ်ရန်">✕</button>
+    <h2 data-i18n="upgradeTitle">Premium လိုအပ်တယ်</h2>
+    <p class="muted" data-i18n="upgradeBody">Free Plan နဲ့ အလုပ်ခေါ်စာ အသေးစိတ် ဖွင့်ကြည့်လို့ မရဘူး။ Premium ဝယ်မှ အသေးစိတ်နဲ့ Premium Features အကုန် သုံးလို့ရမယ်။ ဝယ်ဖို့ Telegram ကနေ ဆက်သွယ်ပါ။</p>
+    <a class="fb-btn" href="https://t.me/honesira" target="_blank" rel="noopener" data-i18n="upgradeContact">Telegram @honesira ကို ဆက်သွယ်ရန်</a>
+    <button id="upgradeLater" class="btn btn-block" type="button" data-i18n="later">Later</button>
   </div>
 </div>
 
@@ -766,7 +786,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 17;
+const APP_VERSION = 18;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -807,6 +827,16 @@ const I18N = {
     themeWhite: "အဖြူ (White)",
     language: "ဘာသာစကား",
     contact: "Contact",
+    plan: "Plan",
+    freePlan: "Free Plan",
+    premiumPlan: "Premium Plan",
+    trialDaysLeft: "(trial {days} Days Left)",
+    trialNote: "Trial ကာလအတွင်း Premium Features အကုန် သုံးလို့ရတယ်။",
+    premiumNote: "Premium Features အကုန် သုံးလို့ရတယ်။",
+    freeNote: "အသေးစိတ် ကြည့်ဖို့ Premium လိုတယ်။",
+    upgradeTitle: "Premium လိုအပ်တယ်",
+    upgradeBody: "Free Plan နဲ့ အလုပ်ခေါ်စာ အသေးစိတ် ဖွင့်ကြည့်လို့ မရဘူး။ Premium ဝယ်မှ အသေးစိတ်နဲ့ Premium Features အကုန် သုံးလို့ရမယ်။ ဝယ်ဖို့ Telegram ကနေ ဆက်သွယ်ပါ။",
+    upgradeContact: "Telegram @honesira ကို ဆက်သွယ်ရန်",
     profile: "Profile",
     viewProfile: "Profile ကြည့်ရန်",
     avatarAlt: "ကိုယ်ပိုင် avatar",
@@ -998,6 +1028,16 @@ const I18N = {
     themeWhite: "White",
     language: "Language",
     contact: "Contact",
+    plan: "Plan",
+    freePlan: "Free Plan",
+    premiumPlan: "Premium Plan",
+    trialDaysLeft: "(trial {days} Days Left)",
+    trialNote: "All Premium features are unlocked during your trial.",
+    premiumNote: "All Premium features are unlocked.",
+    freeNote: "Premium is needed to view job details.",
+    upgradeTitle: "Premium needed",
+    upgradeBody: "The Free Plan can't open job details. Buy Premium to view details and use all Premium features. Contact us on Telegram to buy.",
+    upgradeContact: "Contact Telegram @honesira",
     profile: "Profile",
     viewProfile: "View profile",
     avatarAlt: "Your avatar",
@@ -1189,6 +1229,16 @@ const I18N = {
     themeWhite: "ホワイト",
     language: "言語",
     contact: "お問い合わせ",
+    plan: "プラン",
+    freePlan: "Free Plan",
+    premiumPlan: "Premium Plan",
+    trialDaysLeft: "(trial {days} Days Left)",
+    trialNote: "トライアル期間中は Premium 機能をすべて使えます。",
+    premiumNote: "Premium 機能をすべて使えます。",
+    freeNote: "詳細を見るには Premium が必要です。",
+    upgradeTitle: "Premium が必要です",
+    upgradeBody: "Free Plan では求人の詳細を開けません。Premium を購入すると詳細と Premium 機能をすべて使えます。購入は Telegram でご連絡ください。",
+    upgradeContact: "Telegram @honesira に連絡",
     profile: "プロフィール",
     viewProfile: "プロフィールを見る",
     avatarAlt: "あなたのアバター",
@@ -1612,9 +1662,54 @@ function render() {
     el.addEventListener("click", () => openDetail(Number(el.dataset.open))));
 }
 
+
+/* ---------- Plan: Free / 7-day trial / Premium ----------
+   New accounts get a 7-day trial (all Premium features unlocked),
+   counted from profile.createdAt. Old accounts without createdAt get
+   trialStartAt written once, the first time the plan is checked.
+   After the trial, Free Plan cannot open listing details.
+   profile.plan === "premium" (admin-set) = Premium Plan. */
+function planStartDate() {
+  const ts = profile && (profile.createdAt || profile.trialStartAt);
+  if (!ts) return null;
+  if (typeof ts.toDate === "function") return ts.toDate();
+  const d = new Date(ts);
+  return isNaN(d) ? null : d;
+}
+function planInfo() {
+  if (isAdmin() || (profile && profile.plan === "premium"))
+    return { premium: true, trial: false, daysLeft: 0, fullAccess: true };
+  const start = planStartDate();
+  if (!start) return { premium: false, trial: true, daysLeft: 7, fullAccess: true };
+  const elapsedDays = (Date.now() - start.getTime()) / 86400000;
+  const daysLeft = Math.max(0, Math.ceil(7 - elapsedDays));
+  return { premium: false, trial: daysLeft > 0, daysLeft, fullAccess: daysLeft > 0 };
+}
+let trialStartWriteTried = false;
+async function ensureTrialStart() {
+  if (!user || !profile || trialStartWriteTried) return;
+  if (profile.plan === "premium" || profile.createdAt || profile.trialStartAt) return;
+  trialStartWriteTried = true;
+  try {
+    await setDoc(doc(db, "users", user.uid), { trialStartAt: serverTimestamp() }, { merge: true });
+    profile = { ...profile, trialStartAt: new Date() };
+    renderSettings();
+  } catch (e) { console.warn("trialStartAt write failed", e); }
+}
+function planLabel() {
+  const info = planInfo();
+  if (info.premium) return t("premiumPlan");
+  if (info.trial) return `${t("freePlan")} ${t("trialDaysLeft", { days: info.daysLeft })}`;
+  return t("freePlan");
+}
+function showUpgradePrompt() {
+  $("upgradeOverlay").classList.remove("hidden");
+}
+
 /* ---------- detail ---------- */
 function openDetail(n) {
   if (!requireLogin()) return;
+  if (!planInfo().fullAccess) { showUpgradePrompt(); return; }
   const l = listings.find((x) => x.number === n);
   if (!l) return;
   detailNumber = n;
@@ -1657,6 +1752,9 @@ function openDetail(n) {
   }
 }
 $("detailClose").addEventListener("click", () => $("detailOverlay").classList.add("hidden"));
+$("upgradeClose").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
+$("upgradeLater").addEventListener("click", () => $("upgradeOverlay").classList.add("hidden"));
+$("upgradeOverlay").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add("hidden"); });
 $("detailOverlay").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.classList.add("hidden"); });
 
 /* ---------- per-user saved data ---------- */
@@ -2245,6 +2343,7 @@ onAuthStateChanged(auth, async (u) => {
   } catch (e) { console.warn("profile load failed", e); }
   if (seq !== authSeq) return; // a newer auth change superseded this one
   profile = data;
+  ensureTrialStart();
   renderSettings();
   if (isProfileComplete(profile)) enterApp(true);
   else openProfileForm("complete"); // new / Google / pre-existing / failed save
@@ -2477,6 +2576,15 @@ function applySettingsState() {
 function renderSettings() {
   applySettingsState();
   const showProfile = !!user;
+  $("settingsPlan").classList.toggle("hidden", !showProfile);
+  if (showProfile) {
+    const info = planInfo();
+    $("settingsPlanName").textContent = planLabel();
+    $("settingsPlanNote").textContent = t(info.premium ? "premiumNote" : info.trial ? "trialNote" : "freeNote");
+  } else {
+    $("settingsPlanName").textContent = "";
+    $("settingsPlanNote").textContent = "";
+  }
   $("settingsProfile").classList.toggle("hidden", !showProfile);
   $("settingsAccountActions").classList.toggle("hidden", !showProfile);
   if (!showProfile) {
