@@ -829,7 +829,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 29;
+const APP_VERSION = 30;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -886,6 +886,8 @@ const I18N = {
     adminPlanFailed: "Plan သတ်မှတ်လို့ မရဘူး။",
     adminCreated: "အကောင့်ဖွင့်ရက်",
     adminExpiry: "သက်တမ်းကုန်",
+    adminTrialGrant: "Trial ပေးရန်", adminTrialRemove: "Trial ဖြုတ်ရန်",
+    adminTrialLeft: "Trial ကျန် {days} ရက်", adminTrialExpired: "Trial ကုန်ပြီ",
     upgradeTitle: "Premium လိုအပ်တယ်",
     upgradeBody: "Free Plan နဲ့ အလုပ်ခေါ်စာ အသေးစိတ် ဖွင့်ကြည့်လို့ မရဘူး။ Premium ဝယ်မှ အသေးစိတ်နဲ့ Premium Features အကုန် သုံးလို့ရမယ်။ ဝယ်ဖို့ Telegram ကနေ ဆက်သွယ်ပါ။",
     upgradeContact: "Telegram @honesira ကို ဆက်သွယ်ရန်",
@@ -1105,6 +1107,8 @@ const I18N = {
     adminPlanFailed: "Could not set the plan.",
     adminCreated: "Joined",
     adminExpiry: "Expires",
+    adminTrialGrant: "Grant Trial", adminTrialRemove: "Remove Trial",
+    adminTrialLeft: "Trial: {days} days left", adminTrialExpired: "Trial expired",
     upgradeTitle: "Premium needed",
     upgradeBody: "The Free Plan can't open job details. Buy Premium to view details and use all Premium features. Contact us on Telegram to buy.",
     upgradeContact: "Contact Telegram @honesira",
@@ -1324,6 +1328,8 @@ const I18N = {
     adminPlanFailed: "プランを設定できませんでした。",
     adminCreated: "登録日",
     adminExpiry: "有効期限",
+    adminTrialGrant: "Trial付与", adminTrialRemove: "Trial解除",
+    adminTrialLeft: "Trial残り{days}日", adminTrialExpired: "Trial終了",
     upgradeTitle: "Premium が必要です",
     upgradeBody: "Free Plan では求人の詳細を開けません。Premium を購入すると詳細と Premium 機能をすべて使えます。購入は Telegram でご連絡ください。",
     upgradeContact: "Telegram @honesira に連絡",
@@ -1760,12 +1766,13 @@ function render() {
 
 /* ---------- Plan: Free / 7-day trial / Premium ----------
    New accounts get a 7-day trial (all Premium features unlocked),
-   counted from profile.createdAt. Old accounts without createdAt get
+   counted from profile.trialStartAt (admin grant/remove overrides),
+   falling back to profile.createdAt. Old accounts without either get
    trialStartAt written once, the first time the plan is checked.
    After the trial, Free Plan cannot open listing details.
    profile.plan === "premium" (admin-set) = Premium Plan. */
 function planStartDate() {
-  const ts = profile && (profile.createdAt || profile.trialStartAt);
+  const ts = profile && (profile.trialStartAt || profile.createdAt);
   if (!ts) return null;
   if (typeof ts.toDate === "function") return ts.toDate();
   const d = new Date(ts);
@@ -2507,7 +2514,10 @@ function adminUserPlanText(u) {
     const exp = tsDate(u.planExpiry);
     return "Premium" + (u.planName ? ` (${u.planName})` : "") + (exp ? ` · ${t("adminExpiry")}: ${exp.toLocaleDateString()}` : "");
   }
-  return "Free";
+  const start = tsDate(u.trialStartAt) || tsDate(u.createdAt);
+  if (!start) return "Free · " + t("adminTrialLeft", { days: 7 });
+  const daysLeft = Math.max(0, Math.ceil(7 - (Date.now() - start.getTime()) / 86400000));
+  return "Free · " + (daysLeft > 0 ? t("adminTrialLeft", { days: daysLeft }) : t("adminTrialExpired"));
 }
 function renderAdminUsers() {
   const box = $("adminUsers");
@@ -2531,6 +2541,8 @@ function renderAdminUsers() {
         <button class="btn" type="button" data-admin-plan="Gold" data-uid="${esc(u.uid)}">Gold</button>
         <button class="btn" type="button" data-admin-plan="Diamond" data-uid="${esc(u.uid)}">Diamond</button>
         <button class="btn btn-danger" type="button" data-admin-plan="Free" data-uid="${esc(u.uid)}">Free</button>
+        <button class="btn" type="button" data-admin-plan="TrialGrant" data-uid="${esc(u.uid)}">${esc(t("adminTrialGrant"))}</button>
+        <button class="btn btn-danger" type="button" data-admin-plan="TrialRemove" data-uid="${esc(u.uid)}">${esc(t("adminTrialRemove"))}</button>
       </div>
     </div>`;
   }).join("");
@@ -2542,7 +2554,13 @@ async function setAdminUserPlan(uid, planName) {
   if (!isAdmin()) return;
   const u = (adminUsers || []).find((x) => x.uid === uid);
   try {
-    if (planName === "Free") {
+    if (planName === "TrialGrant" || planName === "TrialRemove") {
+      const trialStartAt = planName === "TrialGrant" ? new Date() : new Date(Date.now() - 8 * 86400000);
+      await setDoc(doc(db, "users", uid),
+        { plan: "free", planName: deleteField(), planExpiry: deleteField(), trialStartAt, updatedAt: serverTimestamp() },
+        { merge: true });
+      if (u) { u.plan = "free"; delete u.planName; delete u.planExpiry; u.trialStartAt = trialStartAt; }
+    } else if (planName === "Free") {
       await setDoc(doc(db, "users", uid),
         { plan: "free", planName: deleteField(), planExpiry: deleteField(), updatedAt: serverTimestamp() },
         { merge: true });
@@ -2557,7 +2575,7 @@ async function setAdminUserPlan(uid, planName) {
         { merge: true });
       if (u) { u.plan = "premium"; u.planName = planName; u.planExpiry = expiry; }
     }
-    toast("adminPlanSet", { email: (u && u.email) || uid, plan: planName });
+    toast("adminPlanSet", { email: (u && u.email) || uid, plan: planName === "TrialGrant" ? t("adminTrialGrant") : planName === "TrialRemove" ? t("adminTrialRemove") : planName });
     renderAdminUsers();
   } catch (e) { console.warn(e); toast("adminPlanFailed"); }
 }
