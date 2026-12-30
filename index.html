@@ -963,7 +963,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 37;
+const APP_VERSION = 38;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -3044,6 +3044,7 @@ async function deleteAdminUser(uid) {
   const email = u.email || uid;
   if (!(await prettyConfirm(t("adminDeleteTitle"), t("adminDeleteMsg", { email }), t("adminDeleteUser")))) return;
   try {
+    await setDoc(doc(db, "delete_requests", uid), { uid, email, createdAt: serverTimestamp() });
     try {
       const saved = await getDocs(collection(db, "users", uid, "saved"));
       for (const d of saved.docs) await deleteDoc(d.ref);
