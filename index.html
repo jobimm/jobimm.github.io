@@ -375,8 +375,8 @@ footer{text-align:center;margin-top:30px;color:var(--muted);font-size:.88rem}
     <div class="divider"><span data-i18n="or">သို့မဟုတ်</span></div>
     <form id="emailForm" novalidate>
       <input id="emailInput" type="email" placeholder="Email" required autocomplete="email">
-      <input id="passwordInput" type="password" placeholder="Password" required autocomplete="current-password">
-      <input id="confirmPasswordInput" type="password" data-i18n-placeholder="confirmPasswordPlaceholder" placeholder="Password ထပ်ထည့်ပါ (အတည်ပြုရန်)" autocomplete="new-password" class="hidden">
+      <input id="passwordInput" type="password" inputmode="numeric" pattern="[0-9]*" placeholder="Password" required autocomplete="current-password">
+      <input id="confirmPasswordInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" data-i18n-placeholder="confirmPasswordPlaceholder" placeholder="Password ထပ်ထည့်ပါ (အတည်ပြုရန်)" autocomplete="new-password" class="hidden">
       <p id="signupPwWarning" class="pw-warning hidden" data-i18n="pwWarning">Password က ဂဏန်း ၆ လုံးပဲ ထည့်ရပါမယ်။ တခြားဟာ ထည့်ရင် အကောင့်ဖွင့်လို့/ပြန်ဝင်လို့ ရမှာ မဟုတ်ပါ။</p>
       <button id="emailSubmit" class="btn btn-primary btn-block" type="submit">Email ဖြင့် Login ဝင်ရန်</button>
     </form>
@@ -766,7 +766,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
