@@ -2099,7 +2099,6 @@ async function ensureTrialStart() {
   if (isPremiumProfile(profile) || profile.createdAt || profile.trialStartAt) return;
   trialStartWriteTried = true;
   const isNewAccount = profileMode !== "edit" && !(profile && profile.createdAt);
-  const isNewAccount = profileMode !== "edit" && !(profile && profile.createdAt);
   try {
     await setDoc(doc(db, "users", user.uid), { trialStartAt: serverTimestamp() }, { merge: true });
     profile = { ...profile, trialStartAt: new Date() };
@@ -2865,6 +2864,7 @@ $("profileForm").addEventListener("submit", async (e) => {
   const btn = $("profileSave");
   btn.disabled = true;
   btn.textContent = t("saving");
+  const isNewAccount = profileMode !== "edit" && !(profile && profile.createdAt);
   try {
     await setDoc(doc(db, "users", user.uid), {
       ...data,
