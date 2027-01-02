@@ -587,6 +587,15 @@ body.admin-mode .topbar { padding-bottom: calc(10px + env(safe-area-inset-top));
       <option value="နှစ်မျိုးလုံး" data-i18n="applicantBoth">နှစ်မျိုးလုံး</option>
       <option value="မဖော်ပြ" data-i18n="notSpecified">မဖော်ပြ</option>
     </select>
+    <select id="filterJapaneseLevel" data-i18n-aria-label="japaneseLevel" aria-label="ဂျပန်စာ Level">
+      <option value="" data-i18n="japaneseLevelAll">ဂျပန်စာ Level — အားလုံး</option>
+      <option value="N5">N5</option>
+      <option value="N4">N4</option>
+      <option value="N3">N3</option>
+      <option value="N2">N2</option>
+      <option value="N1">N1</option>
+      <option value="UNKNOWN" data-i18n="notSpecified">မဖော်ပြ</option>
+    </select>
     <select id="filterStatus" data-i18n-aria-label="statusLabel" aria-label="လျှောက်ထားမှု အခြေအနေ">
       <option value="" data-i18n="statusAll">အခြေအနေ — အားလုံး</option>
       <option value="မလျှောက်ရသေး" data-i18n="statusNotApplied">မလျှောက်ရသေး</option>
@@ -984,7 +993,7 @@ const SEED_LISTINGS = [
 ];
 
 
-const APP_VERSION = 44;
+const APP_VERSION = 45;
 const ADMIN_EMAIL = "awwathone2@gmail.com";
 const firebaseConfig = {
   apiKey: "AIzaSyCnDXPcGoOw1z-NS_1q2EjbRYbEzynTveQ",
@@ -1197,7 +1206,7 @@ const I18N = {
     field: "အလုပ်နယ်ပယ်",
     all: "အားလုံး",
     applicantLocation: "လျှောက်ထားနိုင်သည့်နေရာ",
-    applicantAll: "ပြည်တွင်း/ပြည်ပ — အားလုံး",
+    applicantAll: "ပြည်တွင်း/ပြည်ပ — အားလုံး", japaneseLevelAll: "ဂျပန်စာ Level — အားလုံး",
     applicantInJapan: "ဂျပန်ပြည်တွင်း",
     applicantOverseas: "ပြည်ပ",
     applicantBoth: "နှစ်မျိုးလုံး",
@@ -1460,7 +1469,7 @@ const I18N = {
     field: "Job field",
     all: "All",
     applicantLocation: "Where you can apply from",
-    applicantAll: "In Japan / overseas — All",
+    applicantAll: "In Japan / overseas — All", japaneseLevelAll: "Japanese level — All",
     applicantInJapan: "Inside Japan",
     applicantOverseas: "Overseas",
     applicantBoth: "Both",
@@ -1723,7 +1732,7 @@ const I18N = {
     field: "職種",
     all: "すべて",
     applicantLocation: "応募可能地域",
-    applicantAll: "日本国内／海外 — すべて",
+    applicantAll: "日本国内／海外 — すべて", japaneseLevelAll: "日本語レベル — すべて",
     applicantInJapan: "日本国内",
     applicantOverseas: "海外",
     applicantBoth: "両方",
@@ -1927,6 +1936,22 @@ function shortJapaneseLevel(l) {
   }
   return parts.length ? parts.join(" / ") : UNKNOWN;
 }
+
+function japaneseLevelsOf(l) {
+  const full = japaneseLevelOf(l);
+  const out = new Set();
+  if (!full || full === UNKNOWN) return out;
+  const nums = [...full.matchAll(/\bN([1-5])\b/g)].map((m) => Number(m[1]));
+  if (!nums.length) return out;
+  if (/အထက်|以上|or above|and above/i.test(full)) {
+    for (let n = Math.min(...nums); n >= 1; n--) out.add("N" + n);
+  } else if (nums.length > 1 && /[-–~～]/.test(full)) {
+    for (let n = Math.min(...nums); n <= Math.max(...nums); n++) out.add("N" + n);
+  } else {
+    for (const n of nums) out.add("N" + n);
+  }
+  return out;
+}
 // Detail: clarify exam type — bare "N4" with no JLPT/Nat/JFT stated gets
 // a note that the original post didn't say which exam.
 function detailJapaneseLevel(l) {
@@ -2064,6 +2089,7 @@ function filtered() {
   const q = $("searchInput").value.trim().toLowerCase();
   const cat = $("filterCategory").value, field = $("filterField").value;
   const app = $("filterApplicant").value, status = $("filterStatus").value;
+  const jpLevel = $("filterJapaneseLevel").value;
   return visibleListings().filter((l) => {
     const mine = myData(l.number);
     if (view === "saved" && !mine.saved) return false;
@@ -2072,6 +2098,8 @@ function filtered() {
     if (field && canonicalField(val(l.field)) !== field) return false;
     if (app && val(l.applicantLocation) !== app) return false;
     if (status && mine.status !== status) return false;
+    if (jpLevel === "UNKNOWN") { if (japaneseLevelsOf(l).size) return false; }
+    else if (jpLevel && !japaneseLevelsOf(l).has(jpLevel)) return false;
     if (q) {
       const hay = [l.number, l.category, l.title, l.field, l.agency, l.location].join(" ").toLowerCase();
       if (!hay.includes(q)) return false;
@@ -3182,7 +3210,7 @@ async function deleteListing(l) {
 /* ---------- view / filters ---------- */
 $("priorityBtn").addEventListener("click", () => { if (!planInfo().fullAccess) { view = "all"; render(); showUpgradePrompt(); return; } view = "priority"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); });
 $("allBtn").addEventListener("click", () => { view = "all"; render(); });
-for (const id of ["searchInput", "filterCategory", "filterField", "filterApplicant", "filterStatus"]) {
+for (const id of ["searchInput", "filterCategory", "filterField", "filterApplicant", "filterJapaneseLevel", "filterStatus"]) {
   $(id).addEventListener("input", render);
   $(id).addEventListener("change", render);
 }
